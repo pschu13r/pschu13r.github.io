@@ -120,7 +120,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     <label class="toggle"><input type="checkbox" id="t-neu" checked> Terrasse neu</label>
     <label class="toggle"><input type="checkbox" id="t-haut"> Dachhaut ausblenden (Tragwerk zeigen)</label>
     <label class="toggle"><input type="checkbox" id="t-rot"> Neue Teile rot markieren</label>
-    <label class="toggle"><input type="checkbox" id="t-mass" checked> Höhen und Maße</label>
+    <label class="toggle"><input type="checkbox" id="t-mass"> Höhen und Maße</label>
     <div class="row"><span>Gelände</span></div>
     <div class="seg">
       <label><input type="radio" name="gel" id="g-plan" value="-0.34" checked> geplant −0,34</label>
@@ -543,7 +543,8 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   glassMeshes.forEach(function (m) { m.castShadow = false; });
 
   // ---------- Schalter ----------
-  var showNew = true, showDims = true, redMode = false;
+  var showNew = true, showDims = false, redMode = false;
+  dimG.visible = false;
   function applyRed() {
     newG.traverse(function (o) {
       if (!o.isMesh) return;

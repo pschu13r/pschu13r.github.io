@@ -1,0 +1,741 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Terrasse in 3D, Variante Stahl</title>
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+/* Layout wie Variante Holz: große 3D-Bühne links, Planblatt rechts, auf dem Handy untereinander. Rot = neu. */
+:root {
+  --bg: #eef0ec; --sheet: #fbfbf9; --ink: #1e2422; --muted: #5d6662; --line: #d3d8d2;
+  --red: #c8102e; --chip: #e4e8e2; color-scheme: light;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #141917; --sheet: #1b211f; --ink: #e5e9e6; --muted: #9aa49f; --line: #2f3734; --red: #ff5c66; --chip: #252c29; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #141917; --sheet: #1b211f; --ink: #e5e9e6; --muted: #9aa49f; --line: #2f3734; --red: #ff5c66; --chip: #252c29; color-scheme: dark; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: 100%; overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style></head><body>
+<style>
+.stage { position: relative; min-width: 0; overflow: hidden; touch-action: none; background: #cddbe5; }
+.stage canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
+.stage canvas:active { cursor: grabbing; }
+.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tag {
+  position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--font-display); font-weight: 600;
+  font-size: 13px; letter-spacing: .02em; padding: 2px 7px 2px 6px; border-radius: 3px;
+  background: rgba(255,255,255,.88); color: #1e2422; border-left: 3px solid #1e2422; font-variant-numeric: tabular-nums;
+}
+.tag.neu { border-left-color: #c8102e; color: #9d0c24; }
+.tag.dim { background: #c8102e; color: #fff; border-left: 0; padding: 1px 6px; }
+.badge { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); top: 14px; background: #c8102e; color: #fff;
+  font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .04em; padding: 4px 11px; border-radius: 3px; }
+.compass { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); top: 14px; width: 54px; height: 54px;
+  border-radius: 50%; background: rgba(255,255,255,.85); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.compass svg { width: 40px; height: 40px; }
+.hint { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); bottom: 12px; font-size: 12.5px;
+  background: rgba(255,255,255,.85); color: #3a423f; padding: 4px 9px; border-radius: 3px; }
+.err { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #3a423f; }
+</style>
+<div class="stage" id="stage">
+  <canvas id="c" tabindex="0" aria-label="3D-Ansicht von Haus und Terrasse, Variante Stahl"></canvas>
+  <div class="tags" id="tags"></div>
+  <div class="badge">Variante Stahl</div>
+  <div class="compass" title="Nordpfeil"><svg viewBox="-20 -20 40 40" id="needle" aria-hidden="true">
+    <polygon points="0,-17 6,4 0,0 -6,4" fill="#c8102e"/><polygon points="0,17 6,4 0,0 -6,4" fill="#9aa39e"/></svg></div>
+  <div class="hint">Ziehen: drehen. Shift oder 2 Finger: verschieben. Mausrad oder Finger: zoomen.</div>
+</div>
+
+<style>
+.sheet { background: var(--sheet); border-left: 1px solid var(--line); overflow-y: auto; min-width: 0;
+  padding-block: 18px 28px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.05; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+.key { display: inline-flex; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.key b { font-weight: 600; } .key .r { color: var(--red); }
+section { display: flex; flex-direction: column; gap: 9px; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--muted); margin: 0; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.views button, .chips button { font: inherit; font-size: 14px; color: var(--ink); background: var(--chip); border: 1px solid transparent;
+  border-radius: 4px; padding: 7px 9px; text-align: left; cursor: pointer; min-height: 36px; }
+.views button:hover, .chips button:hover { border-color: var(--line); }
+.views button[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.toggle { display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: 14.5px; }
+.toggle input { width: 17px; height: 17px; accent-color: var(--red); margin: 0; }
+.seg { display: flex; gap: 10px; flex-wrap: wrap; }
+.seg label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.seg input { accent-color: var(--red); margin: 0; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.row output { font-family: var(--font-display); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--red); margin: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { padding: 4px 9px; font-size: 13px; }
+.suninfo { font-size: 13.5px; color: var(--muted); margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; font-size: 14px; }
+dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+@media (max-width: 760px) {
+  body { grid-template-columns: 100%; grid-template-rows: 58% 42%; }
+  .sheet { border-left: 0; border-top: 1px solid var(--line); }
+  h1 { font-size: 24px; } .hint { display: none; }
+}
+</style>
+<aside class="sheet">
+  <header>
+    <h1>Terrasse in 3D, Variante Stahl</h1>
+    <p class="sub">Terrasse mit freistehender Überdachung aus Stahl, feuerverzinkt, mit 3 Dachfenstern.</p>
+    <div class="key"><span><b class="r">Rot</b> = neu</span><span><b>Schwarz</b> = Bestand</span></div>
+  </header>
+
+  <section>
+    <h2>Ansicht</h2>
+    <div class="views" id="views">
+      <button type="button" id="v-garten" data-view="garten" aria-pressed="true">Vom Garten</button>
+      <button type="button" id="v-nord" data-view="nord" aria-pressed="false">Nordecke</button>
+      <button type="button" id="v-strasse" data-view="strasse" aria-pressed="false">Von der Straße</button>
+      <button type="button" id="v-dach" data-view="dach" aria-pressed="false">Unter dem Dach</button>
+      <button type="button" id="v-fenster" data-view="fenster" aria-pressed="false">Dachfenster</button>
+      <button type="button" id="v-fuss" data-view="fuss" aria-pressed="false">Stützenfuß</button>
+      <button type="button" id="v-schnitt" data-view="schnitt" aria-pressed="false">Seitenansicht</button>
+      <button type="button" id="v-oben" data-view="oben" aria-pressed="false">Von oben</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Anzeigen</h2>
+    <label class="toggle"><input type="checkbox" id="t-neu" checked> Terrasse neu</label>
+    <label class="toggle"><input type="checkbox" id="t-haut"> Dachhaut ausblenden (Tragwerk zeigen)</label>
+    <label class="toggle"><input type="checkbox" id="t-rot"> Neue Teile rot markieren</label>
+    <label class="toggle"><input type="checkbox" id="t-mass" checked> Höhen und Maße</label>
+    <div class="row"><span>Gelände</span></div>
+    <div class="seg">
+      <label><input type="radio" name="gel" id="g-plan" value="-0.34" checked> geplant −0,34</label>
+      <label><input type="radio" name="gel" id="g-best" value="-0.48"> Bestand −0,48</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sonne</h2>
+    <div class="row"><label for="s-day">Datum</label><output id="o-day">21. Juni</output></div>
+    <input type="range" id="s-day" min="1" max="365" step="1" value="172">
+    <div class="chips" id="daychips">
+      <button type="button" data-doy="172" id="d-jun">21. Juni</button>
+      <button type="button" data-doy="266" id="d-sep">23. Sept.</button>
+      <button type="button" data-doy="355" id="d-dez">21. Dez.</button>
+      <button type="button" data-doy="today" id="d-heute">Heute</button>
+    </div>
+    <div class="row"><label for="s-time">Uhrzeit</label><output id="o-time">17:00</output></div>
+    <input type="range" id="s-time" min="300" max="1320" step="15" value="1020">
+    <p class="suninfo" id="suninfo">Sonne aus Westen, 40° hoch</p>
+  </section>
+
+  <section>
+    <h2>Eckdaten</h2>
+    <dl>
+      <dt>Betonplatte</dt><dd>875 × 380 cm, OK −0,17</dd>
+      <dt>Dach</dt><dd>915 × 400 cm, Pultdach 3 %</dd>
+      <dt>OK Dach</dt><dd>+2,40 Hausseite, +2,28 vorne</dd>
+      <dt>Stützen</dt><dd>7 Stück QRO 100×100×5, ohne Kopfbänder, Füße eingespannt (4 Anker M16)</dd>
+      <dt>Träger</dt><dd>Rahmen und 2 Binder HEA 140, 9 Pfetten IPE 120, Randträger QRO 100</dd>
+      <dt>UK Träger</dt><dd>+2,16 Hausseite, +2,05 vorne, lichte Höhe vorne ca. 2,22 m</dd>
+      <dt>Dachaufbau</dt><dd>Latten 50/80, Rauspund 27 mm, EPDM</dd>
+      <dt>Dachfenster</dt><dd>3 × 80 × 220 (Glas 60 × 200), fest, OK ca. +2,53 bis +2,62</dd>
+      <dt>Blende</dt><dd>Lärche, UK +2,06, am Ortgang waagrecht bis +2,43</dd>
+      <dt>Türen EG</dt><dd>OK Ausschnitt +2,07, ca. 8,5 cm unter dem Träger</dd>
+      <dt>Balkon</dt><dd>UK Balkonbalken +2,50</dd>
+      <dt>Sichtschutz</dt><dd>Lamellen an der Nordseite</dd>
+    </dl>
+  </section>
+
+  <p class="note">Vereinfachtes Modell. Terrasse aus Vorbemessung S2 und Zeichnungen Variante Stahl vom 17.12.2026, Haus aus dem Bestandsplan. Höhe des Fensterkranzes angenommen (15 cm). Fenster und Gartenhaus sind ungefähr. Für den Bau gelten die Pläne und die Statik. Höhen in m bezogen auf ±0,00 = OK Fußboden EG.</p>
+</aside>
+
+<script src="lib/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var stage = document.getElementById("stage");
+  var canvas = document.getElementById("c");
+  if (!window.THREE) {
+    var e = document.createElement("div"); e.className = "err";
+    e.textContent = "Die 3D-Ansicht konnte nicht geladen werden. Bitte Seite neu laden.";
+    stage.appendChild(e); return;
+  }
+  var T = THREE;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- Renderer, scene ----------
+  var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  var scene = new T.Scene();
+  var camera = new T.PerspectiveCamera(45, 1, 0.05, 400);
+
+  var hemi = new T.HemisphereLight(0xeef3f7, 0x6d6a5c, 0.55);
+  scene.add(hemi);
+  var sun = new T.DirectionalLight(0xfff4e2, 0.85);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  var sc = sun.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 120;
+  sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
+  scene.add(sun); scene.add(sun.target);
+  sun.target.position.set(2, 0, -5);
+
+  // ---------- Materials ----------
+  function lam(c, o) { return new T.MeshLambertMaterial(Object.assign({ color: c }, o || {})); }
+  function boardTex(base, dark, boards) {
+    var cv = document.createElement("canvas"); cv.width = 256; cv.height = 64;
+    var g = cv.getContext("2d"); g.fillStyle = base; g.fillRect(0, 0, 256, 64);
+    var w = 256 / boards;
+    for (var i = 0; i < boards; i++) {
+      g.fillStyle = "rgba(0,0,0," + (0.03 + ((i * 37) % 7) * 0.012) + ")"; g.fillRect(i * w, 0, w, 64);
+      g.fillStyle = dark; g.fillRect(i * w, 0, 2, 64);
+    }
+    var t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
+  var DS = { side: T.DoubleSide };
+  var M = {
+    // Putz lichtgrau, Holzschirm und Balkongeländer Jotun S 7000-N matt, Läden RAL 3003 rubinrot
+    plaster: lam(0xcfd2ce), plinth: lam(0xa7a49d), cladding: lam(0x4f5050),
+    claddingTex: lam(0xffffff, { map: boardTex("#4f5050", "#3a3b3b", 8) }),
+    roof: lam(0x4b4744), fascia: lam(0x6d5644), glass: lam(0x3a4955), frame: lam(0xf5f5f2),
+    shutter: lam(0x8d1d2c), gdoor: lam(0x7a6048), chimney: lam(0x9b958d), shed: lam(0xa38b6c), shedRoof: lam(0x55524e),
+    shaft: lam(0x6f7377), grass: lam(0x839d60), street: lam(0x8e908f),
+    // neu
+    galv: lam(0xa9b1b7, DS), galvDark: lam(0x7f878d, DS), latte: lam(0xb98a58, DS), schal: lam(0xdcb784, DS),
+    larch: lam(0xc99b6b, DS), lamelle: lam(0xc48b55, DS), epdm: lam(0x353739, DS), grout: lam(0x9e9a92, DS),
+    concrete: lam(0xbab7b0), metal: lam(0x8d9297, DS), gutter: lam(0x8d9297, DS),
+    winFrame: lam(0x4a4f54, DS), winGlass: lam(0x9cc7de, { side: T.DoubleSide, transparent: true, opacity: 0.45 }),
+    red: lam(0xc8102e, DS), redDark: lam(0x9d0c24, DS)
+  };
+
+  // Plan des Bestands (wie Variante Holz): x nach SO, y nach NO, h = Höhe über ±0,00
+  function V(x, y, h) { return new T.Vector3(x, h, -y); }
+  // Koordinaten der Statik Variante Stahl: x entlang der Hauswand ab Nord-Ecke, y weg von der Wand, z Höhe
+  var HB = 8.70;
+  function P(x, y, z) { return V(-y, HB - x, z); }
+
+  var oldG = new T.Group(), newG = new T.Group(), skinG = new T.Group(), dimG = new T.Group();
+  newG.add(skinG);
+  scene.add(oldG); scene.add(newG); scene.add(dimG);
+
+  function box(g, x0, x1, y0, y1, h0, h1, mat) {
+    var m = new T.Mesh(new T.BoxGeometry(x1 - x0, h1 - h0, y1 - y0), mat);
+    m.position.set((x0 + x1) / 2, (h0 + h1) / 2, -(y0 + y1) / 2);
+    g.add(m); return m;
+  }
+  function extrudeX(g, pts, x0, x1, mat) {
+    var s = new T.Shape();
+    pts.forEach(function (p, i) { if (i) s.lineTo(p[0], p[1]); else s.moveTo(p[0], p[1]); });
+    var m = new T.Mesh(new T.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false }), mat);
+    m.rotation.y = Math.PI / 2; m.position.x = x0;
+    g.add(m); return m;
+  }
+  function gableRoof(g, yA, yB, ridgeY, H, k, ov, t, x0, x1) {
+    function h(y) { return H - Math.abs(y - ridgeY) * k; }
+    var a = yA - ov, b = yB + ov;
+    extrudeX(g, [[a, h(a)], [ridgeY, H], [b, h(b)], [b, h(b) - t], [ridgeY, H - t], [a, h(a) - t]], x0, x1, [M.fascia, M.roof]);
+  }
+  function gableWall(g, yA, yB, ridgeY, H, k, t, hBase, x0, x1) {
+    function h(y) { return H - Math.abs(y - ridgeY) * k - t; }
+    extrudeX(g, [[yA, hBase], [yA, h(yA)], [ridgeY, h(ridgeY)], [yB, h(yB)], [yB, hBase]], x0, x1, [M.claddingTex, M.cladding]);
+  }
+
+  // ---------- Bestand: Haus ----------
+  var K = 0.721;
+  box(oldG, -0.015, 8.715, -0.015, 8.715, 0, 2.62, M.plaster);
+  box(oldG, 0.0, 8.70, 0.0, 8.70, -0.62, 0.0, M.plinth);
+  gableWall(oldG, 0, 8.70, 4.35, 7.17, K, 0.28, 2.58, 0, 8.70);
+  gableRoof(oldG, 0, 8.70, 4.35, 7.17, K, 0.75, 0.28, -1.30, 9.50);
+  box(oldG, 3.45, 3.95, 4.45, 4.95, 6.0, 7.42, M.chimney);
+  box(oldG, 3.40, 4.00, 4.40, 5.00, 7.42, 7.48, M.plinth);
+  var sky = box(oldG, 7.2, 7.9, 6.55, 7.45, 0, 0.05, M.glass);
+  sky.position.y = 7.17 - (7.0 - 4.35) * K + 0.03; sky.rotation.x = -Math.atan(K);
+  box(oldG, 8.70, 13.115, 3.685, 9.715, 0, 2.57, M.plaster);
+  box(oldG, 8.70, 13.10, 3.70, 9.70, -0.62, 0.0, M.plinth);
+  gableWall(oldG, 3.70, 9.70, 6.70, 5.45, K, 0.28, 2.55, 8.70, 13.10);
+  gableRoof(oldG, 3.70, 9.70, 6.70, 5.45, K, 1.0, 0.26, 9.50, 13.60);
+  box(oldG, 10.40, 12.80, 3.66, 3.70, -0.05, 2.10, M.gdoor);
+  box(oldG, 8.72, 10.10, 3.66, 3.70, 0, 2.57, M.claddingTex);
+  box(oldG, 9.05, 10.0, 3.64, 3.66, 0, 2.05, M.gdoor);
+
+  function opening(face, f, c, w, h0, h1, shutters) {
+    var d = 0.03, o = face === "NW" || face === "SW" ? -1 : 1;
+    function slab(a0, a1, b0, b1, out0, out1, mat) {
+      if (face === "NW" || face === "SE") box(oldG, f + o * out0, f + o * out1, a0, a1, b0, b1, mat);
+      else box(oldG, a0, a1, f + o * out0, f + o * out1, b0, b1, mat);
+    }
+    function sl(a0, a1, b0, b1, out0, out1, mat) { slab(a0, a1, b0, b1, Math.min(out0, out1), Math.max(out0, out1), mat); }
+    sl(c - w / 2 - 0.05, c + w / 2 + 0.05, h0 - 0.05, h1 + 0.05, 0.006, 0.03, M.frame);
+    sl(c - w / 2 + 0.03, c + w / 2 - 0.03, h0 + 0.03, h1 - 0.03, 0.025, 0.04, M.glass);
+    if (shutters) {
+      sl(c - w - 0.06, c - w / 2 - 0.06, h0, h1, 0.008, d + 0.008, M.shutter);
+      sl(c + w / 2 + 0.06, c + w + 0.06, h0, h1, 0.008, d + 0.008, M.shutter);
+    }
+  }
+  // NW-Fassade zur Terrasse: Türen und Öffnung laut Planskripten (x 1,60–2,60 / 3,85–4,85 / 6,10–7,10), OK Ausschnitt +2,07
+  [6.60, 4.35, 2.10].forEach(function (y) { opening("NW", -0.015, y, 1.0, 0.05, 2.02, true); });
+  // OG zum Balkon: 2 raumhohe Fenstertüren 100 × 216, ohne Läden (Plan: 235 / 100 / 206 / 100 / 235 ab Ecke SW)
+  opening("NW", -0.0, 2.85, 1.0, 2.83, 4.99, false);
+  opening("NW", -0.0, 5.91, 1.0, 2.83, 4.99, false);
+  opening("SW", -0.015, 3.00, 1.40, 0.92, 2.16, true);
+  opening("SW", -0.015, 5.70, 1.40, 0.92, 2.16, true);
+  opening("SE", 8.715, 1.80, 1.0, 0.92, 2.16, true);
+  opening("SE", 8.70, 2.80, 0.8, 3.55, 4.55, false);
+  opening("SE", 13.115, 6.55, 1.0, 0.92, 2.16, true);
+  // NO-Fassade EG laut Plan ab Ecke NW: 566 / Fenster 73 × 86 / 60 / Fenster 100 × 124 mit Läden / 50
+  opening("NE", 8.715, 6.025, 0.73, 1.30, 2.16, false);
+  opening("NE", 8.715, 7.49, 1.00, 0.92, 2.16, true);
+
+  // Balkon OG (Bestand), x 1,60 bis 7,00 entlang der Wand, Tiefe 1,20, UK +2,50
+  (function () {
+    var a = HB - 7.00, b = HB - 1.60, y, x;
+    box(oldG, -1.20, 0, a, b, 2.50, 2.83, M.cladding);
+    for (y = a + 0.03; y <= b - 0.02; y += 0.12) box(oldG, -1.19, -1.165, y - 0.03, y + 0.03, 2.83, 3.80, M.cladding);
+    for (x = -1.10; x <= -0.05; x += 0.12) {
+      box(oldG, x - 0.03, x + 0.03, a, a + 0.025, 2.83, 3.80, M.cladding);
+      box(oldG, x - 0.03, x + 0.03, b - 0.025, b, 2.83, 3.80, M.cladding);
+    }
+    box(oldG, -1.22, -1.14, a - 0.02, b + 0.02, 3.80, 3.86, M.cladding);
+    box(oldG, -1.22, 0, a - 0.02, a + 0.05, 3.80, 3.86, M.cladding);
+    box(oldG, -1.22, 0, b - 0.05, b + 0.02, 3.80, 3.86, M.cladding);
+  })();
+
+  // Gartenhaus (Bestand)
+  var gs = -0.40;
+  extrudeX(oldG, [[8.85, gs], [8.85, gs + 2.25], [10.66, gs + 1.85], [10.66, gs]], 0.66, 5.08, M.shed);
+  (function () {
+    var y0 = 8.65, y1 = 10.86, h0 = gs + 2.25 + 0.03 + 0.2 * 0.22, h1 = gs + 1.85 + 0.03 - 0.2 * 0.22;
+    extrudeX(oldG, [[y0, h0], [y1, h1], [y1, h1 - 0.07], [y0, h0 - 0.07]], 0.46, 5.28, M.shedRoof);
+  })();
+  box(oldG, 2.40, 3.40, 8.83, 8.85, gs, gs + 1.85, M.gdoor);
+  // 3 Fenster an der Längsseite (Einreichplan Wandlitz 5, Seitenansicht)
+  [1.15, 2.78, 4.46].forEach(function (c) {
+    box(oldG, c - 0.29, c + 0.29, 10.66, 10.68, gs + 1.07, gs + 1.65, M.frame);
+    box(oldG, c - 0.24, c + 0.24, 10.675, 10.69, gs + 1.12, gs + 1.60, M.glass);
+  });
+  box(oldG, 0.15, 0.55, 8.80, 9.20, -0.6, -0.30, M.shaft);   // Regenwasserschacht
+
+  // ---------- Gelände, Straße, Grundstück ----------
+  function flat(pts, h, mat, g) {
+    var s = new T.Shape(); pts.forEach(function (p, i) { if (i) s.lineTo(p[0], p[1]); else s.moveTo(p[0], p[1]); });
+    var m = new T.Mesh(new T.ShapeGeometry(s), mat); m.rotation.x = -Math.PI / 2; m.position.y = h; (g || scene).add(m); return m;
+  }
+  var ground = flat([[-70, -70], [70, -70], [70, 70], [-70, 70]], 0, M.grass);
+  var street = flat([[-40, -5.86], [40, -8.81], [40, -15.1], [-40, -12.1]], 0, M.street);
+
+  // ---------- Neu: Terrasse Variante Stahl (Vorbemessung S2, 17.12.2026) ----------
+  function sbox(g, x0, x1, y0, y1, z0, z1, mat) { return box(g, -y1, -y0, HB - x1, HB - x0, z0, z1, mat); }
+  function prism(g, c, mat) { // 8 Ecken [x,y,z] in Statik-Koordinaten: unten a b c d, oben e f g h
+    var v = c.map(function (p) { return P(p[0], p[1], p[2]); });
+    var quads = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], pos = [];
+    quads.forEach(function (q) { [[q[0], q[1], q[2]], [q[0], q[2], q[3]]].forEach(function (t) { t.forEach(function (i) { pos.push(v[i].x, v[i].y, v[i].z); }); }); });
+    var geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    var m = new T.Mesh(geo, mat); g.add(m); return m;
+  }
+  // Bauteil entlang y (quer zur Wand), Oberkante folgt fTop(y), Höhe h, Breite x0..x1
+  function slopeY(g, x0, x1, y0, y1, fTop, h, mat) {
+    return prism(g, [[x0, y0, fTop(y0) - h], [x1, y0, fTop(y0) - h], [x1, y1, fTop(y1) - h], [x0, y1, fTop(y1) - h],
+      [x0, y0, fTop(y0)], [x1, y0, fTop(y0)], [x1, y1, fTop(y1)], [x0, y1, fTop(y1)]], mat);
+  }
+
+  var SLOPE = 0.03;
+  var ROOF = { x0: -0.225, x1: 8.925, y0: 0.05, y1: 4.05 };
+  var COLS_H = [0.15, 3.225, 5.475, 8.55], Y_H = 0.13, COLS_A = [0.15, 4.35, 8.55], Y_A = 3.60;
+  var X_END = [0.15, 8.55], X_BIN = [3.10, 5.60], Y_PF = [1.45, 2.35, 2.975], X_ORT = [-0.14, 8.84], X_LT = [-0.19, 8.89];
+  var WIN = [[0.75, 2.95], [3.25, 5.45], [5.75, 7.95]], WIN_Y = [1.50, 2.30];
+  var T_EPDM = 0.002, T_SCHAL = 0.027, T_LATTE = 0.080, T_AUF = T_EPDM + T_SCHAL + T_LATTE;
+  var H_HEA = 0.133, B_HEA = 0.140, TW_HEA = 0.0055, TF_HEA = 0.0085;
+  var H_IPE = 0.120, B_IPE = 0.064, TW_IPE = 0.0044, TF_IPE = 0.0063;
+  var B_QRO = 0.10, T_BL = 0.024, BL_UK = 2.06;
+  function roofTop(y) { return 2.40 - SLOPE * (y - ROOF.y0); }
+  function steelTop(y) { return roofTop(y) - T_AUF; }
+  function latTop(y) { return steelTop(y) + T_LATTE; }
+  function schTop(y) { return latTop(y) + T_SCHAL; }
+  function ltUK(y) { return steelTop(y) - H_HEA; }
+  function colTop(y) { return ltUK(y) - 0.020; }
+  var Z_FUSS = -0.17 + 0.02 + 0.02;
+  var BL_FRONT_TOP = roofTop(ROOF.y1) - T_EPDM, BL_ORT_TOP = roofTop(ROOF.y0) + 0.03;
+  var TAN6 = Math.tan(6 * Math.PI / 180), WIN_LOW = roofTop(WIN_Y[1]) + 0.15, T_GLAS = 0.05;
+  function kranzTop(y) { return WIN_LOW + (WIN_Y[1] - y) * TAN6; }
+
+  // Betonplatte (unverändert)
+  sbox(newG, -0.025, 8.725, 0.0, 3.80, -0.42, -0.17, M.concrete);
+
+  // Stützen QRO 100×100×5 mit Fußplatte 20 mm (Mörtelfuge 2 cm), Kopfplatte 20 mm
+  function column(x, y, house) {
+    var py = house ? [-0.08, 0.17] : [-0.13, 0.13];
+    var anker = house ? [[-0.09, -0.03], [0.09, -0.03], [-0.09, 0.12], [0.09, 0.12]] : [[-0.09, -0.09], [0.09, -0.09], [-0.09, 0.09], [0.09, 0.09]];
+    sbox(newG, x - 0.13, x + 0.13, y + py[0], y + py[1], -0.17, -0.15, M.grout);
+    sbox(newG, x - 0.13, x + 0.13, y + py[0], y + py[1], -0.15, Z_FUSS, M.galvDark);
+    anker.forEach(function (a) { sbox(newG, x + a[0] - 0.014, x + a[0] + 0.014, y + a[1] - 0.014, y + a[1] + 0.014, Z_FUSS, Z_FUSS + 0.03, M.metal); });
+    sbox(newG, x - B_QRO / 2, x + B_QRO / 2, y - B_QRO / 2, y + B_QRO / 2, Z_FUSS, colTop(y), M.galv);
+    sbox(newG, x - 0.10, x + 0.10, y - 0.07, y + 0.07, colTop(y), ltUK(y), M.galvDark);
+  }
+  COLS_H.forEach(function (x) { column(x, Y_H, true); });
+  COLS_A.forEach(function (x) { column(x, Y_A, false); });
+
+  // HEA 140 entlang x (Längsträger, waagrecht)
+  function heaX(x0, x1, y) {
+    var top = steelTop(y), b = B_HEA / 2;
+    sbox(newG, x0, x1, y - b, y + b, top - TF_HEA, top, M.galv);
+    sbox(newG, x0, x1, y - TW_HEA / 2, y + TW_HEA / 2, top - H_HEA + TF_HEA, top - TF_HEA, M.galv);
+    sbox(newG, x0, x1, y - b, y + b, top - H_HEA, top - H_HEA + TF_HEA, M.galv);
+  }
+  // I-Profil entlang y (Endträger, Binder), Oberkante mit 3 % Gefälle
+  function iY(xc, y0, y1, h, b, tw, tf) {
+    slopeY(newG, xc - b / 2, xc + b / 2, y0, y1, steelTop, tf, M.galv);
+    slopeY(newG, xc - tw / 2, xc + tw / 2, y0, y1, function (y) { return steelTop(y) - tf; }, h - 2 * tf, M.galv);
+    slopeY(newG, xc - b / 2, xc + b / 2, y0, y1, function (y) { return steelTop(y) - h + tf; }, tf, M.galv);
+  }
+  // IPE 120 entlang x (Pfetten, oben bündig)
+  function ipeX(x0, x1, y) {
+    var top = steelTop(y), b = B_IPE / 2;
+    sbox(newG, x0, x1, y - b, y + b, top - TF_IPE, top, M.galv);
+    sbox(newG, x0, x1, y - TW_IPE / 2, y + TW_IPE / 2, top - H_IPE + TF_IPE, top - TF_IPE, M.galv);
+    sbox(newG, x0, x1, y - b, y + b, top - H_IPE, top - H_IPE + TF_IPE, M.galv);
+  }
+  heaX(X_LT[0], X_LT[1], Y_H);
+  heaX(X_LT[0], X_LT[1], Y_A);
+  X_END.concat(X_BIN).forEach(function (x) { iY(x, Y_H + B_HEA / 2, Y_A - B_HEA / 2, H_HEA, B_HEA, TW_HEA, TF_HEA); });
+  var sup = X_END.concat(X_BIN).sort(function (a, b) { return a - b; });
+  Y_PF.forEach(function (y) {
+    for (var i = 0; i < sup.length - 1; i++) ipeX(sup[i] + TW_HEA / 2 + 0.01, sup[i + 1] - TW_HEA / 2 - 0.01, y);
+  });
+  // Randträger Ortgang QRO 100×100×5 an den Kragarmen
+  X_ORT.forEach(function (x) { slopeY(newG, x - B_QRO / 2, x + B_QRO / 2, Y_H + B_HEA / 2, Y_A - B_HEA / 2, steelTop, B_QRO, M.galv); });
+
+  // Latten 50/80 hochkant, e ≤ 45 cm, an den Fenstern zwischen den Pfetten 1,45 und 2,35 unterbrochen
+  function even(a, b, n) { var r = []; for (var k = 0; k <= n; k++) r.push(Math.round((a + (b - a) * k / n) * 10000) / 10000); return r; }
+  var X_LAT = [X_ORT[0]].concat(even(0.15, 3.10, 7), even(3.10, 5.60, 6), even(5.60, 8.55, 7), [X_ORT[1]])
+    .sort(function (a, b) { return a - b; }).filter(function (v, i, arr) { return !i || Math.abs(v - arr[i - 1]) > 1e-6; });
+  X_LAT.forEach(function (x) {
+    var cut = WIN.some(function (w) { return w[0] < x && x < w[1]; });
+    var segs = cut ? [[ROOF.y0, Y_PF[0] + B_IPE / 2], [Y_PF[1] - B_IPE / 2, ROOF.y1 - T_BL]] : [[ROOF.y0, ROOF.y1 - T_BL]];
+    segs.forEach(function (s) { slopeY(skinG, x - 0.025, x + 0.025, s[0], s[1], latTop, T_LATTE, M.latte); });
+  });
+
+  // Rauspund 27 mm und EPDM, mit Öffnungen für die Dachfenster
+  function deckRects(xa, xb, ya, yb) {
+    var r = [[xa, xb, ya, WIN_Y[0]], [xa, xb, WIN_Y[1], yb]], xs = [xa];
+    WIN.forEach(function (w) { xs.push(w[0], w[1]); }); xs.push(xb);
+    for (var i = 0; i < xs.length; i += 2) r.push([xs[i], xs[i + 1], WIN_Y[0], WIN_Y[1]]);
+    return r;
+  }
+  deckRects(ROOF.x0 + T_BL, ROOF.x1 - T_BL, ROOF.y0, ROOF.y1 - T_BL).forEach(function (q) { slopeY(skinG, q[0], q[1], q[2], q[3], schTop, T_SCHAL, M.schal); });
+  deckRects(ROOF.x0, ROOF.x1, ROOF.y0, ROOF.y1).forEach(function (q) { slopeY(skinG, q[0], q[1], q[2], q[3], roofTop, T_EPDM + 0.001, M.epdm); });
+  // Aufkantung und Wandanschlussblech an der Hauswand
+  sbox(skinG, ROOF.x0, ROOF.x1, ROOF.y0, ROOF.y0 + 0.06, roofTop(ROOF.y0), roofTop(ROOF.y0) + 0.05, M.epdm);
+  sbox(skinG, ROOF.x0, ROOF.x1, 0.0, 0.19, 2.465, 2.475, M.metal);
+
+  // Dachfenster: Holzkranz mit EPDM (15 cm an der niedrigen Seite, 6° zum Garten), Rahmen und Glas
+  var glassMeshes = [];
+  WIN.forEach(function (w) {
+    var a = w[0], b = w[1], y0 = WIN_Y[0], y1 = WIN_Y[1], t = 0.10;
+    function kr(xa, xb, ya, yb) {
+      prism(skinG, [[xa, ya, roofTop(ya) - T_EPDM], [xb, ya, roofTop(ya) - T_EPDM], [xb, yb, roofTop(yb) - T_EPDM], [xa, yb, roofTop(yb) - T_EPDM],
+        [xa, ya, kranzTop(ya)], [xb, ya, kranzTop(ya)], [xb, yb, kranzTop(yb)], [xa, yb, kranzTop(yb)]], M.epdm);
+    }
+    kr(a, b, y0, y0 + t); kr(a, b, y1 - t, y1); kr(a, a + t, y0 + t, y1 - t); kr(b - t, b, y0 + t, y1 - t);
+    function fr(xa, xb, ya, yb) { slopeY(skinG, xa, xb, ya, yb, function (y) { return kranzTop(y) + T_GLAS; }, T_GLAS, M.winFrame); }
+    fr(a, b, y0, y0 + t); fr(a, b, y1 - t, y1); fr(a, a + t, y0 + t, y1 - t); fr(b - t, b, y0 + t, y1 - t);
+    glassMeshes.push(slopeY(skinG, a + t, b - t, y0 + t, y1 - t, function (y) { return kranzTop(y) + T_GLAS - 0.01; }, 0.03, M.winGlass));
+  });
+
+  // Blende Lärche: vorne UK +2,06, am Ortgang waagrecht +2,06 bis +2,43, Ortgangblech oben
+  sbox(newG, ROOF.x0, ROOF.x1, ROOF.y1 - T_BL, ROOF.y1, BL_UK, BL_FRONT_TOP, M.larch);
+  [[ROOF.x0, ROOF.x0 + T_BL], [ROOF.x1 - T_BL, ROOF.x1]].forEach(function (s, i) {
+    sbox(newG, s[0], s[1], ROOF.y0, ROOF.y1 - T_BL, BL_UK, BL_ORT_TOP, M.larch);
+    var xm = i ? s[1] - 0.06 : s[0] - 0.012;
+    sbox(newG, xm, xm + 0.072, ROOF.y0, ROOF.y1, BL_ORT_TOP, BL_ORT_TOP + 0.01, M.metal);
+  });
+
+  // Rinne vorne, Fallrohr an der Nordecke, Sickerschacht
+  (function () {
+    var gut = new T.Mesh(new T.CylinderGeometry(0.0625, 0.0625, ROOF.x1 - ROOF.x0, 14, 1, true, -Math.PI / 2, Math.PI), M.gutter);
+    gut.rotation.x = Math.PI / 2;
+    gut.position.copy(P((ROOF.x0 + ROOF.x1) / 2, ROOF.y1 + 0.065, BL_FRONT_TOP - 0.01)); newG.add(gut);
+    var top = BL_FRONT_TOP - 0.05, bot = -0.34;
+    var pipe = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, top - bot, 10), M.metal);
+    pipe.position.copy(P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, (top + bot) / 2)); newG.add(pipe);
+  })();
+  var shaftRing = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.05, 32), M.grout);
+  shaftRing.position.copy(P(-0.95, 3.05, -0.32)); newG.add(shaftRing);
+
+  // Sichtschutz Lamellen Nordseite (vor der Eckstütze), Schwelle unten
+  (function () {
+    for (var y = Y_H + 0.08; y < Y_A - 0.06; y += 0.10) sbox(newG, 0.05, 0.075, y, y + 0.06, -0.15, ltUK(y + 0.03) - 0.005, M.lamelle);
+    sbox(newG, 0.045, 0.08, Y_H + 0.06, Y_A - 0.05, -0.17, -0.13, M.galvDark);
+  })();
+
+  // ---------- Maße und Beschriftung ----------
+  var redLine = new T.LineBasicMaterial({ color: 0xc8102e });
+  var redDash = new T.LineDashedMaterial({ color: 0xc8102e, dashSize: 0.25, gapSize: 0.15 });
+  var groundH = -0.34;
+  var dimLines = [];
+  function dimLine(pts, dashed, tickAxis) {
+    var line = new T.Line(new T.BufferGeometry().setFromPoints(pts), dashed ? redDash : redLine);
+    if (dashed) line.computeLineDistances();
+    dimG.add(line); dimLines.push(line);
+    if (tickAxis) {
+      [pts[0], pts[pts.length - 1]].forEach(function (p) {
+        var a = p.clone(), b = p.clone(); a[tickAxis] -= 0.18; b[tickAxis] += 0.18;
+        var t = new T.Line(new T.BufferGeometry().setFromPoints([a, b]), redLine); dimG.add(t); dimLines.push(t);
+      });
+    }
+  }
+  function buildDims() {
+    dimLines.forEach(function (l) { dimG.remove(l); l.geometry.dispose(); }); dimLines = [];
+    var g = groundH + 0.02;
+    dimLine([V(-4.55, -0.025, g), V(-4.55, 8.725, g)], false, "x");
+    dimLine([V(-3.80, -0.75, g), V(0, -0.75, g)], false, "z");
+    dimLine([P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, g), P(-0.95, 3.05, g)], true, null);
+  }
+
+  var tagsEl = document.getElementById("tags");
+  var tags = [];
+  function tag(text, pos, cls, group) {
+    var el = document.createElement("div"); el.className = "tag " + (cls || ""); el.textContent = text;
+    tagsEl.appendChild(el); var t = { el: el, pos: pos, group: group || "dims" }; tags.push(t); return t;
+  }
+  function f2(v) { return (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2).replace(".", ","); }
+  tag("Dachfenster, OK ca. " + f2(kranzTop(WIN_Y[0]) + T_GLAS), P(4.35, 1.9, kranzTop(1.9) + 0.12), "neu", "dimsNew");
+  tag("+2,40 OK Dach Hausseite", P(ROOF.x0, ROOF.y0, 2.40), "neu", "dimsNew");
+  tag("+2,28 OK Dach vorne", P(ROOF.x0, ROOF.y1, 2.28), "neu", "dimsNew");
+  tag("Ortgang-Blende Lärche bis +2,43", P(ROOF.x1, 2.2, BL_ORT_TOP), "neu", "dimsNew");
+  tag("Blende Lärche, UK +2,06", P(2.0, ROOF.y1, BL_UK), "neu", "dimsNew");
+  tag("Binder HEA 140", P(3.10, 2.75, steelTop(2.75) - 0.16), "neu", "dimsNew");
+  tag("Pfette IPE 120", P(1.85, 2.975, steelTop(2.975) - 0.14), "neu", "dimsNew");
+  tag("Längsträger HEA 140, UK +2,05", P(6.6, Y_A, ltUK(Y_A) - 0.02), "neu", "dimsNew");
+  tag("Stütze QRO 100×100", P(4.35, Y_A, 0.95), "neu", "dimsNew");
+  tag("Fußplatte, 4 Anker M16", P(8.55, Y_A, -0.13), "neu", "dimsNew");
+  tag("Sichtschutz Lamellen", P(0.065, 1.9, 1.15), "neu", "dimsNew");
+  tag("−0,17 OK Terrasse", P(6.6, 2.6, -0.17), "neu", "dimsNew");
+  tag("+2,07 OK Tür", P(4.35, 0.0, 2.07), "", "dims");
+  tag("+2,50 UK Balkonbalken", P(6.4, 1.2, 2.50), "", "dims");
+  tag("±0,00 OK Fußboden EG", V(0, 5.35, 0.05), "", "dims");
+  var tShaft = tag("Sickerschacht", P(-0.95, 3.05, -0.30), "neu", "dimsNew");
+  var tGround = tag("Gelände geplant −0,34", V(-7.5, 3.0, -0.34), "", "dims");
+  var t875 = tag("875", V(-4.55, 4.35, -0.30), "dim", "dimsNew");
+  var t380 = tag("380", V(-1.9, -0.75, -0.30), "dim", "dimsNew");
+  tag("Regenwasserschacht", V(0.35, 9.0, -0.3), "", "dims");
+  var gTags = [tGround, t875, t380, tShaft];
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { tags.forEach(function (t) { t.w = 0; }); });
+
+  // ---------- Schatten ----------
+  scene.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  ground.castShadow = false; street.castShadow = false;
+  glassMeshes.forEach(function (m) { m.castShadow = false; });
+
+  // ---------- Schalter ----------
+  var showNew = true, showDims = true, redMode = false;
+  function applyRed() {
+    newG.traverse(function (o) {
+      if (!o.isMesh) return;
+      if (!o.userData.orig) o.userData.orig = o.material;
+      if (o.userData.orig === M.winGlass) return;
+      o.material = redMode ? (o.userData.orig === M.concrete ? M.redDark : M.red) : o.userData.orig;
+    });
+  }
+  function setGround(h) {
+    groundH = h;
+    ground.position.y = h; street.position.y = h - 0.02;
+    shaftRing.position.y = h + 0.02;
+    tGround.el.textContent = h > -0.4 ? "Gelände geplant −0,34" : "Gelände Bestand −0,48"; tGround.w = 0;
+    gTags.forEach(function (t) { t.pos.y = h + 0.04; });
+    buildDims();
+  }
+  setGround(-0.34);
+  document.getElementById("t-neu").addEventListener("change", function (e) { showNew = e.target.checked; newG.visible = showNew; dimG.visible = showNew && showDims; });
+  document.getElementById("t-haut").addEventListener("change", function (e) { skinG.visible = !e.target.checked; });
+  document.getElementById("t-mass").addEventListener("change", function (e) { showDims = e.target.checked; dimG.visible = showNew && showDims; });
+  document.getElementById("t-rot").addEventListener("change", function (e) { redMode = e.target.checked; applyRed(); });
+  ["g-plan", "g-best"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function (e) { if (e.target.checked) setGround(parseFloat(e.target.value)); });
+  });
+
+  // ---------- Sonnenstand ----------
+  var LAT = 47.363 * Math.PI / 180, LON = 9.69;
+  var MONTHS = ["Jan.", "Feb.", "März", "April", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
+  var MLEN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function doyLabel(d) { var m = 0; while (d > MLEN[m]) { d -= MLEN[m]; m++; } return d + ". " + MONTHS[m]; }
+  function isDST(d) { return d >= 88 && d <= 299; }
+  function sunPos(doy, minutes) {
+    var tz = isDST(doy) ? 2 : 1;
+    var g = 2 * Math.PI / 365 * (doy - 1 + (minutes / 60 - 12) / 24);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var tst = minutes + eq + 4 * LON - 60 * tz;
+    var ha = (tst / 4 - 180) * Math.PI / 180;
+    var cz = Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(ha);
+    var alt = Math.asin(Math.max(-1, Math.min(1, cz)));
+    var az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(LAT) - Math.tan(dec) * Math.cos(LAT)) + Math.PI;
+    return { alt: alt, az: az };
+  }
+  var N3 = V(-Math.SQRT1_2, Math.SQRT1_2, 0), E3 = V(Math.SQRT1_2, Math.SQRT1_2, 0);
+  var DIRS = ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"];
+  var dayIn = document.getElementById("s-day"), timeIn = document.getElementById("s-time");
+  var skyDay = new T.Color(0xcddbe5), skyDusk = new T.Color(0xe8cdb2), skyNight = new T.Color(0x1f2833);
+  function todayDoy() { var n = new Date(), s = new Date(n.getFullYear(), 0, 0); return Math.min(365, Math.floor((n - s) / 864e5)); }
+  function updateSun() {
+    var d = +dayIn.value, m = +timeIn.value;
+    document.getElementById("o-day").textContent = doyLabel(d);
+    var hh = Math.floor(m / 60), mm = m % 60;
+    document.getElementById("o-time").textContent = hh + ":" + (mm < 10 ? "0" : "") + mm;
+    var s = sunPos(d, m);
+    var dir = N3.clone().multiplyScalar(Math.cos(s.az)).add(E3.clone().multiplyScalar(Math.sin(s.az))).multiplyScalar(Math.cos(s.alt));
+    dir.y = Math.sin(s.alt);
+    sun.position.copy(sun.target.position).add(dir.multiplyScalar(50));
+    var altDeg = s.alt * 180 / Math.PI;
+    var day = Math.max(0, Math.min(1, altDeg / 12));
+    sun.intensity = altDeg > 0 ? 0.25 + 0.6 * day : 0;
+    hemi.intensity = 0.25 + 0.35 * Math.max(0, Math.min(1, (altDeg + 6) / 18));
+    scene.background = altDeg < 0 ? skyNight.clone().lerp(skyDusk, Math.max(0, (altDeg + 8) / 8)) : skyDusk.clone().lerp(skyDay, day);
+    var info = document.getElementById("suninfo");
+    if (altDeg <= 0) info.textContent = "Sonne unter dem Horizont (ohne Berge gerechnet).";
+    else {
+      var idx = Math.round(((s.az * 180 / Math.PI) % 360) / 45) % 8;
+      info.textContent = "Sonne aus " + DIRS[idx] + ", " + Math.round(altDeg) + "° hoch. Berge sind nicht berücksichtigt.";
+    }
+    document.querySelectorAll("#daychips button").forEach(function (b) {
+      var v = b.dataset.doy === "today" ? todayDoy() : +b.dataset.doy; b.setAttribute("aria-pressed", String(v === d));
+    });
+  }
+  dayIn.addEventListener("input", updateSun); timeIn.addEventListener("input", updateSun);
+  document.querySelectorAll("#daychips button").forEach(function (b) {
+    b.addEventListener("click", function () { dayIn.value = b.dataset.doy === "today" ? todayDoy() : b.dataset.doy; updateSun(); });
+  });
+  updateSun();
+
+  // ---------- Kamera ----------
+  var target = new T.Vector3(), sph = { r: 10, th: 0, ph: 1 };
+  function applyCam() {
+    var sp = Math.sin(sph.ph);
+    camera.position.set(target.x + sph.r * sp * Math.sin(sph.th), target.y + sph.r * Math.cos(sph.ph), target.z + sph.r * sp * Math.cos(sph.th));
+    camera.lookAt(target);
+  }
+  function fromPosTarget(p, t) {
+    target.copy(t); var o = p.clone().sub(t);
+    sph.r = o.length(); sph.th = Math.atan2(o.x, o.z); sph.ph = Math.acos(Math.max(-1, Math.min(1, o.y / sph.r)));
+  }
+  var VIEWS = {
+    garten: [V(-14.5, -3.2, 2.6), V(-1.6, 4.2, 1.0)],
+    nord: [V(-12.0, 16.0, 3.6), V(-1.0, 5.2, 1.0)],
+    strasse: [V(-7.5, -13.0, 1.7), V(-0.5, 3.5, 1.6)],
+    dach: [V(-0.9, 0.9, 1.55), V(-2.6, 5.2, 2.55)],
+    fenster: [V(-8.2, 0.6, 6.4), V(-1.9, 4.35, 2.3)],
+    fuss: [V(-4.7, -0.8, 0.6), V(-3.6, 0.15, 0.05)],
+    schnitt: [V(-2.0, -12.0, 1.3), V(-2.0, 4.4, 1.2)],
+    oben: [V(1.0, -10.0, 30.0), V(1.0, 4.0, 0.0)]
+  };
+  var tween = null;
+  function goView(name, instant) {
+    var v = VIEWS[name]; if (!v) return;
+    document.querySelectorAll("#views button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === name)); });
+    if (instant || reduce) { fromPosTarget(v[0], v[1]); applyCam(); tween = null; return; }
+    tween = { p0: camera.position.clone(), t0: target.clone(), p1: v[0], t1: v[1], s: performance.now(), d: 900 };
+  }
+  document.querySelectorAll("#views button").forEach(function (b) { b.addEventListener("click", function () { goView(b.dataset.view); }); });
+  function clearPressed() { tween = null; document.querySelectorAll("#views button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); }
+
+  var ptrs = new Map(), last = null, pinch = null;
+  function pan(dx, dy) {
+    var s = sph.r * 0.0016;
+    var right = new T.Vector3().setFromMatrixColumn(camera.matrix, 0);
+    var fwd = new T.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    if (sph.ph < 0.35) { fwd = new T.Vector3().setFromMatrixColumn(camera.matrix, 1); fwd.y = 0; fwd.normalize(); }
+    target.addScaledVector(right, -dx * s).addScaledVector(fwd, dy * s);
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    tween = null; last = { x: e.clientX, y: e.clientY, btn: e.button, shift: e.shiftKey }; pinch = null;
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      var a = Array.from(ptrs.values()), dist = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), mid = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+      if (pinch) { sph.r = Math.max(0.8, Math.min(90, sph.r * pinch.d / dist)); pan(mid.x - pinch.m.x, mid.y - pinch.m.y); clearPressed(); }
+      pinch = { d: dist, m: mid }; return;
+    }
+    if (!last) return;
+    var dx = e.clientX - last.x, dy = e.clientY - last.y; last.x = e.clientX; last.y = e.clientY;
+    if (dx === 0 && dy === 0) return;
+    clearPressed();
+    if (last.btn === 2 || last.shift || e.shiftKey) pan(dx, dy);
+    else { sph.th -= dx * 0.006; sph.ph = Math.max(0.08, Math.min(2.2, sph.ph - dy * 0.006)); }
+  });
+  function up(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) last = null; }
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  canvas.addEventListener("wheel", function (e) { e.preventDefault(); clearPressed(); sph.r = Math.max(0.8, Math.min(90, sph.r * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+  canvas.addEventListener("keydown", function (e) {
+    var k = e.key, used = true;
+    if (k === "ArrowLeft") sph.th += 0.06; else if (k === "ArrowRight") sph.th -= 0.06;
+    else if (k === "ArrowUp") sph.ph = Math.max(0.08, sph.ph - 0.05); else if (k === "ArrowDown") sph.ph = Math.min(2.2, sph.ph + 0.05);
+    else if (k === "+" || k === "=") sph.r *= 0.9; else if (k === "-") sph.r *= 1.1; else used = false;
+    if (used) { e.preventDefault(); clearPressed(); }
+  });
+
+  // ---------- Größe und Schleife ----------
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.fov = camera.aspect < 1 ? 62 : 45; camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) { var stageRO = new ResizeObserver(resize); stageRO.observe(stage); }
+  resize();
+  var initial = (location.hash || "").replace("#", "");
+  goView(VIEWS[initial] ? initial : "garten", true);
+
+  var needle = document.getElementById("needle"), tmp = new T.Vector3();
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function frame(now) {
+    if (tween) {
+      var k = Math.min(1, (now - tween.s) / tween.d), e = ease(k);
+      fromPosTarget(tween.p0.clone().lerp(tween.p1, e), tween.t0.clone().lerp(tween.t1, e)); if (k >= 1) tween = null;
+    }
+    applyCam();
+    renderer.render(scene, camera);
+    var w = stage.clientWidth, h = stage.clientHeight, placed = [];
+    tags.forEach(function (t) {
+      var vis = (t.group === "dims" ? showDims : showDims && showNew);
+      if (vis) { tmp.copy(t.pos).project(camera); vis = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05; }
+      var sx = Math.round((tmp.x + 1) / 2 * w), sy = Math.round((1 - tmp.y) / 2 * h);
+      if (vis) {
+        if (!t.w) { t.w = t.el.offsetWidth || 120; t.h = t.el.offsetHeight || 20; }
+        var r = { l: sx - t.w / 2 - 3, r: sx + t.w / 2 + 3, t: sy - t.h * 1.15 - 3, b: sy + 3 };
+        vis = !placed.some(function (q) { return r.l < q.r && r.r > q.l && r.t < q.b && r.b > q.t; });
+        if (vis) placed.push(r);
+      }
+      if (!vis) { if (t.el.style.display !== "none") t.el.style.display = "none"; return; }
+      if (t.el.style.display === "none") t.el.style.display = "";
+      t.el.style.transform = "translate(" + sx + "px," + sy + "px) translate(-50%,-115%)";
+    });
+    var f = new T.Vector3(); camera.getWorldDirection(f); f.y = 0;
+    if (f.lengthSq() < 1e-6) f.set(-Math.sin(sph.th), 0, -Math.cos(sph.th));
+    f.normalize();
+    var angF = Math.atan2(f.x, -f.z), angN = Math.atan2(N3.x, -N3.z);
+    needle.style.transform = "rotate(" + ((angN - angF) * 180 / Math.PI) + "deg)";
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.__ready = true;
+})();
+</script>
+</body></html>

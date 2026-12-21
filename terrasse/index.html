@@ -112,6 +112,8 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
       <button type="button" id="v-fuss" data-view="fuss" aria-pressed="false">Stützenfuß</button>
       <button type="button" id="v-schnitt" data-view="schnitt" aria-pressed="false">Seitenansicht</button>
       <button type="button" id="v-oben" data-view="oben" aria-pressed="false">Von oben</button>
+      <button type="button" id="v-schrank" data-view="schrank" aria-pressed="false">Außenschrank</button>
+      <button type="button" id="v-kies" data-view="kies" aria-pressed="false">Kiesstreifen</button>
     </div>
   </section>
 
@@ -121,6 +123,10 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     <label class="toggle"><input type="checkbox" id="t-haut"> Dachhaut ausblenden (Tragwerk zeigen)</label>
     <label class="toggle"><input type="checkbox" id="t-rot"> Neue Teile rot markieren</label>
     <label class="toggle"><input type="checkbox" id="t-mass"> Höhen und Maße</label>
+    <label class="toggle"><input type="checkbox" id="t-lamellen" checked> Sichtschutz Lamellen</label>
+    <label class="toggle"><input type="checkbox" id="t-schrank" checked> Außenschrank</label>
+    <label class="toggle"><input type="checkbox" id="t-kies" checked> Kiesstreifen</label>
+    <label class="toggle"><input type="checkbox" id="t-weg" checked> Kiesweg</label>
     <div class="row"><span>Gelände</span></div>
     <div class="seg">
       <label><input type="radio" name="gel" id="g-plan" value="-0.34" checked> geplant −0,34</label>
@@ -157,11 +163,14 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
       <dt>Blende</dt><dd>Lärche, UK +2,06, am Ortgang waagrecht bis +2,43</dd>
       <dt>Türen EG</dt><dd>OK Ausschnitt +2,07, ca. 8,5 cm unter dem Träger</dd>
       <dt>Balkon</dt><dd>UK Balkonbalken +2,50</dd>
-      <dt>Sichtschutz</dt><dd>Lamellen an der Nordseite</dd>
+      <dt>Sichtschutz</dt><dd>Lamellen Lärche an der Nordseite, zwischen den Stützen bis unters Dach (eigener Schalter)</dd>
+      <dt>Außenschrank</dt><dd>Fichte, 336 × 70 × 190 cm, zwischen den Nord-Stützen, Fächer Geräte / Grill / Polster / Spielzeug, glatte Front aus Dreischichtplatte mit Türknöpfen (Entwurf, eigener Schalter)</dd>
+      <dt>Kiesstreifen</dt><dd>25 cm breit an der Gartenseite und an beiden Schmalseiten (ca. 16,4 m), Vlies, Schotter, Rundkies, OK wie Gelände, UK ca. −0,54. Rasenkante Stahl zum Rasen, nicht an der Platte befestigt. Keine Randschürze, Plattenkante glatt geschalt</dd>
+      <dt>Kiesweg</dt><dd>1,00 m breit ab Plattenkante und Hauswand, an der Süd-Schmalseite der Terrasse und entlang der Südwestwand bis zur hinteren Hausecke (ca. 12,8 m). Aufbau wie der Kiesstreifen, Rand Cortenstahl zum Rasen und an beiden Enden. Ersetzt dort den Kiesstreifen (Entwurf)</dd>
     </dl>
   </section>
 
-  <p class="note">Vereinfachtes Modell. Terrasse aus Vorbemessung S6 und Zeichnungen Variante Stahl vom 21.12.2026, Haus aus dem Bestandsplan. Höhe des Fensterkranzes angenommen (15 cm). Fenster und Gartenhaus sind ungefähr. Für den Bau gelten die Pläne und die Statik. Höhen in m bezogen auf ±0,00 = OK Fußboden EG.</p>
+  <p class="note">Vereinfachtes Modell. Terrasse aus Vorbemessung S6 und Zeichnungen Variante Stahl vom 21.12.2026, Haus aus dem Bestandsplan. Höhe des Fensterkranzes angenommen (15 cm). Kiesstreifen ohne den Spalt, der sich mit der Zeit unter dem Plattenrand öffnet. Fenster und Gartenhaus sind ungefähr. Für den Bau gelten die Pläne und die Statik. Höhen in m bezogen auf ±0,00 = OK Fußboden EG.</p>
 </aside>
 
 <script src="lib/three.min.js"></script>
@@ -527,7 +536,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     sbox(newG, xm, xm + 0.072, ROOF.y0, ROOF.y1, BL_ORT_TOP, BL_ORT_TOP + 0.01, M.metal);
   });
 
-  // Rinne vorne, Fallrohr an der Nordecke, Dachwasser versickert im Garten (kein Sickerschacht)
+  // Rinne vorne, Fallrohr an der Nordecke, Auslauf in den Kiesstreifen (seit 21.12.2026 kein Sickerschacht)
   (function () {
     var gut = new T.Mesh(new T.CylinderGeometry(0.0625, 0.0625, ROOF.x1 - ROOF.x0, 14, 1, true, -Math.PI / 2, Math.PI), M.gutter);
     gut.rotation.x = Math.PI / 2;
@@ -535,17 +544,108 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     var top = BL_FRONT_TOP - 0.05, bot = -0.20;
     var pipe = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, top - bot, 10), M.metal);
     pipe.position.copy(P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, (top + bot) / 2)); newG.add(pipe);
-    // Auslaufbogen schräg nach unten Richtung Platte
+    // Auslaufbogen schräg nach unten in den Kiesstreifen (Kies OK -0,34, Streifen y 3,80 bis 4,05)
     var a = P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, bot + 0.02), b = P(ROOF.x0 + 0.06, 3.94, -0.32);
     var ell = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, a.distanceTo(b), 10), M.metal);
     ell.position.copy(a.clone().add(b).multiplyScalar(0.5));
     ell.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); newG.add(ell);
   })();
 
-  // Sichtschutz Lamellen Nordseite (vor der Eckstütze), Schwelle unten
+  // Sichtschutz Lamellen Nordseite (vor der Eckstütze), Schwelle unten. Eigene Ebene (Schalter "Sichtschutz Lamellen", 22.12.2026)
+  var lamG = new T.Group(); newG.add(lamG);
   (function () {
-    for (var y = Y_H + 0.08; y < Y_A - 0.06; y += 0.10) sbox(newG, 0.05, 0.075, y, y + 0.06, -0.15, ltUK(y + 0.03) - 0.005, M.lamelle);
-    sbox(newG, 0.045, 0.08, Y_H + 0.06, Y_A - 0.05, -0.17, -0.13, M.galvDark);
+    for (var y = Y_H + 0.08; y < Y_A - 0.06; y += 0.10) sbox(lamG, 0.05, 0.075, y, y + 0.06, -0.15, ltUK(y + 0.03) - 0.005, M.lamelle);
+    sbox(lamG, 0.045, 0.08, Y_H + 0.06, Y_A - 0.05, -0.17, -0.13, M.galvDark);
+  })();
+
+  // Außenschrank zwischen den Nord-Stützen (Entwurf 21.12.2026), eigene Ebene (Schalter "Außenschrank")
+  // 3,36 × 0,70 × 1,90 m (lichte Weite zwischen den Stützen 3,37, je 5 mm Luft). Rückwand = Außenseite nach Norden
+  // Fächer (lichte Breite): Spielzeug 0,81 | Polster 0,81 | Grill 1,03 | Geräte 0,59; Wände 24 mm
+  var schrankG = new T.Group(); newG.add(schrankG);
+  (function () {
+    var fi = lam(0xd8b98c, DS), fiDark = lam(0x5e4c39, DS), plate = lam(0xdcc096, DS), g = schrankG;
+    var XL = 0.10, XR = 0.12, TB = 0.024, X1 = 0.80, TD = 0.027, XF = X1 - TD;
+    var Y0 = 0.185, Y1 = 3.545;
+    var Z0 = -0.17, ZB = Z0 + 0.10, ZT = Z0 + 1.90, TT = 0.03, ZK = ZT - TT;   // Boden 10 cm über der Platte (über den Ankern)
+    // Korpus innen (dunkel), Grillfach ohne Boden
+    sbox(g, XR + TB, XF, Y0 + TB, Y1 - TB, ZB, ZK, fiDark);
+    sbox(g, XR + TB, XF, 1.877, 2.907, Z0, ZB, fiDark);
+    // Seiten an den Stützen, Rückwand mit Boden-Deckel-Schalung (Deckleisten außen)
+    sbox(g, XR, XF, Y0, Y0 + TB, ZB, ZK, fi); sbox(g, XR, XF, Y1 - TB, Y1, ZB, ZK, fi);
+    sbox(g, XR, XR + TB, Y0, Y1, Z0 + 0.05, ZK, fi);
+    for (var y = Y0 + 0.11; y < Y1 - 0.08; y += 0.14) sbox(g, XL, XR, y, y + 0.05, Z0 + 0.05, ZK, fi);
+    // Deckplatte 30 mm, Überstand 2 cm vorne und hinten
+    sbox(g, XL - 0.02, X1 + 0.02, Y0, Y1, ZK, ZT, fi);
+    // Stellfüße neben den Fußplatten
+    [0.24, 1.03, 1.86, 2.92, 3.49].forEach(function (y) { [0.34, 0.72].forEach(function (x) { sbox(g, x - 0.03, x + 0.03, y - 0.03, y + 0.03, Z0, ZB, M.metal); }); });
+    // Glatte Front: Dreischichtplatte 27 mm, 8 Flügel in voller Höhe, Fuge 4 mm, Topfbänder innen,
+    // Türknöpfe Edelstahl Ø 30 auf 1,00 m über der Platte, Schattenfuge 2,5 cm oben und unten
+    var J = 0.004, DZ0 = Z0 + 0.025, DZ1 = ZK - 0.025, ZKN = Z0 + 1.00;
+    var knobGeo = new T.CylinderGeometry(0.015, 0.015, 0.03, 16);
+    function knob(y) { var k = new T.Mesh(knobGeo, M.galv); k.rotation.x = Math.PI / 2; k.position.copy(P(X1 + 0.015, y, ZKN)); g.add(k); }
+    var EDGES = [Y0, 0.608, 1.031, 1.448, 1.865, 2.392, 2.919, 3.232, Y1];
+    for (var i = 0; i < EDGES.length - 1; i++) {
+      var a = EDGES[i] + (i ? J / 2 : 0), b = EDGES[i + 1] - (i < EDGES.length - 2 ? J / 2 : 0);
+      sbox(g, XF, X1, a, b, DZ0, DZ1, plate);
+      knob(i % 2 ? a + 0.045 : b - 0.045);
+    }
+  })();
+
+  // Kiesstreifen mit Rasenkante (21.12.2026, ohne Randschürze wegen der Wurzeln des Trompetenbaums)
+  // 25 cm breit an der Gartenseite (y = 3,80) und an beiden Schmalseiten, an der Hauswand kein Streifen.
+  // Aufbau Vlies, Schotter, Rundkies. OK = Gelände (geplant −0,34), UK −0,54. Rasenkante Stahl 5 mm, OK 2 cm über Gelände,
+  // nicht an der Platte befestigt. Die Gruppe folgt dem Gelände (sinkt mit dem Garten mit, die Platte auf Pfählen nicht).
+  // Spalt unter dem Plattenrand und spätere Abdeckplatten an der Stirnseite sind nicht gezeichnet.
+  var kiesG = new T.Group(); newG.add(kiesG);
+  var kiesSG = new T.Group(); kiesG.add(kiesSG);
+  var wegG = new T.Group(); newG.add(wegG);
+  var KIES_GEL = -0.34;
+  (function () {
+    function kiesTex() {
+      var cv = document.createElement("canvas"); cv.width = cv.height = 256;
+      var g = cv.getContext("2d"); g.fillStyle = "#8f887c"; g.fillRect(0, 0, 256, 256);
+      var seed = 11; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      var tones = ["#cfc8bb", "#bdb5a7", "#d9d3c7", "#a39c90", "#c4b9a5", "#e2ddd2", "#b0a89a", "#c9c1b0"];
+      for (var i = 0; i < 520; i++) {
+        var px = rnd() * 256, py = rnd() * 256, r = 6 + rnd() * 7, q = 0.65 + rnd() * 0.3, a = rnd() * Math.PI, c = tones[Math.floor(rnd() * tones.length)];
+        for (var dx = -256; dx <= 256; dx += 256) for (var dy = -256; dy <= 256; dy += 256) {
+          g.fillStyle = "rgba(40,36,30,0.35)"; g.beginPath(); g.ellipse(px + dx + 1.5, py + dy + 1.5, r, r * q, a, 0, 2 * Math.PI); g.fill();
+          g.fillStyle = c; g.beginPath(); g.ellipse(px + dx, py + dy, r, r * q, a, 0, 2 * Math.PI); g.fill();
+        }
+      }
+      var t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / 0.3, 1 / 0.3); return t;
+    }
+    var mKies = lam(0xffffff, { map: kiesTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    var mSchotter = lam(0x8a857c), mVlies = lam(0xe6e6e0), mCorten = lam(0x7a4528, DS);
+    var KB = 0.25, XA = -0.025, XB = 8.725, YP = 3.80, YK = YP + KB, OK = KIES_GEL, UK = -0.54, TR = 0.005;
+    // Oberfläche Rundkies (U-Form), Textur in Metern
+    // Nord- und Gartenseite in kiesG, Süd-Schmalseite in kiesSG (ausgeblendet, wenn der Kiesweg angezeigt wird)
+    var U = [[XA - KB, 0], [XA - KB, YK], [XB + KB, YK], [XB + KB, YP], [XA, YP], [XA, 0]];
+    function top(pts, g) { flat(pts.map(function (p) { return [-p[1], HB - p[0]]; }), OK + 0.004, mKies, g); }
+    top(U, kiesG);
+    top([[XB, 0], [XB, YP], [XB + KB, YP], [XB + KB, 0]], kiesSG);
+    // Aufbau darunter: Vlies 5 mm, Schotter bis −0,40, Rundkies bis OK
+    function aufbau(g, r) {
+      sbox(g, r[0], r[1], r[2], r[3], UK, UK + 0.005, mVlies);
+      sbox(g, r[0], r[1], r[2], r[3], UK + 0.005, -0.40, mSchotter);
+      sbox(g, r[0], r[1], r[2], r[3], -0.40, OK + 0.002, mSchotter);
+    }
+    aufbau(kiesG, [XA - KB, XA, 0, YP]); aufbau(kiesG, [XA - KB, XB + KB, YP, YK]); aufbau(kiesSG, [XB, XB + KB, 0, YP]);
+    // Rasenkante Stahl (z. B. Corten) zwischen Kies und Rasen
+    var Z0 = UK + 0.02, Z1 = OK + 0.02;
+    sbox(kiesG, XA - KB - TR, XA - KB, 0, YK + TR, Z0, Z1, mCorten);
+    sbox(kiesG, XA - KB - TR, XB + KB + TR, YK, YK + TR, Z0, Z1, mCorten);
+    sbox(kiesSG, XB + KB, XB + KB + TR, 0, YK + TR, Z0, Z1, mCorten);
+
+    // Kiesweg (Entwurf 21.12.2026): 1,00 m ab Plattenkante bzw. Hauswand, von der Gartenseite (Linie der Rasenkante y = 4,05)
+    // an der Süd-Schmalseite und entlang der Südwestwand bis zur hinteren Hausecke (y = −8,715). Aufbau wie der Kiesstreifen.
+    // Rand Cortenstahl zum Rasen und an beiden Enden, innen begrenzen Platte und Hauswand.
+    var WX0 = XB, WX1 = XB + 1.00, WY0 = -8.715, WY1 = YK;
+    top([[WX0, WY0], [WX0, WY1], [WX1, WY1], [WX1, WY0]], wegG);
+    aufbau(wegG, [WX0, WX1, WY0, WY1]);
+    sbox(wegG, WX1, WX1 + TR, WY0 - TR, WY1 + TR, Z0, Z1, mCorten);
+    sbox(wegG, WX0, WX1, WY1, WY1 + TR, Z0, Z1, mCorten);
+    sbox(wegG, WX0, WX1, WY0 - TR, WY0, Z0, Z1, mCorten);
   })();
 
   // ---------- Maße und Beschriftung ----------
@@ -569,7 +669,6 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     var g = groundH + 0.02;
     dimLine([V(-4.55, -0.025, g), V(-4.55, 8.725, g)], false, "x");
     dimLine([V(-3.80, -0.75, g), V(0, -0.75, g)], false, "z");
-    dimLine([P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, g), P(-0.95, 3.05, g)], true, null);
   }
 
   var tagsEl = document.getElementById("tags");
@@ -589,17 +688,20 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   tag("Längsträger HEA 140, UK +2,05", P(6.6, Y_A, ltUK(Y_A) - 0.02), "neu", "dimsNew");
   tag("Stütze QRO 100×100", P(4.35, Y_A, 0.95), "neu", "dimsNew");
   tag("Fußplatte, 4 Anker M16", P(8.55, Y_A, -0.13), "neu", "dimsNew");
-  tag("Sichtschutz Lamellen", P(0.065, 1.9, 1.15), "neu", "dimsNew");
+  tag("Sichtschutz Lamellen", P(0.065, 1.9, 1.15), "neu", "lamellen");
+  tag("Außenschrank zwischen den Stützen, 336 × 70 × 190 (Entwurf)", P(0.80, 1.60, 1.85), "neu", "schrank");
   tag("−0,17 OK Terrasse", P(6.6, 2.6, -0.17), "neu", "dimsNew");
   tag("+2,07 OK Tür", P(4.35, 0.0, 2.07), "", "dims");
   tag("+2,50 UK Balkonbalken", P(6.4, 1.2, 2.50), "", "dims");
   tag("±0,00 OK Fußboden EG", V(0, 5.35, 0.05), "", "dims");
-  var tShaft = tag("Fallrohr, Dachwasser versickert im Garten", P(-0.60, 4.30, -0.30), "neu", "dimsNew");
+  var tShaft = tag("Fallrohr, Auslauf in den Kiesstreifen", P(-0.60, 4.30, -0.30), "neu", "dimsNew");
   var tGround = tag("Gelände geplant −0,34", V(-7.5, 3.0, -0.34), "", "dims");
   var t875 = tag("875", V(-4.55, 4.35, -0.30), "dim", "dimsNew");
   var t380 = tag("380", V(-1.9, -0.75, -0.30), "dim", "dimsNew");
   tag("Regenwasserschacht", V(0.35, 9.0, -0.3), "", "dims");
-  var gTags = [tGround, t875, t380, tShaft];
+  var tKies = tag("Kiesstreifen 25 cm, Rasenkante Stahl", P(2.2, 3.925, -0.30), "neu", "kies");
+  var tWeg = tag("Kiesweg 1,00 m, Rand Cortenstahl", P(9.225, -3.5, -0.30), "neu", "weg");
+  var gTags = [tGround, t875, t380, tShaft, tKies, tWeg];
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { tags.forEach(function (t) { t.w = 0; }); });
 
   // ---------- Schatten ----------
@@ -608,7 +710,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   glassMeshes.forEach(function (m) { m.castShadow = false; });
 
   // ---------- Schalter ----------
-  var showNew = true, showDims = false, redMode = false;
+  var showNew = true, showDims = false, redMode = false, showLamellen = true, showSchrank = true, showKies = true, showWeg = true;
   function applyRed() {
     newG.traverse(function (o) {
       if (!o.isMesh) return;
@@ -620,6 +722,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   function setGround(h) {
     groundH = h;
     ground.position.y = h; street.position.y = h - 0.02;
+    kiesG.position.y = h - KIES_GEL; wegG.position.y = h - KIES_GEL;
     tGround.el.textContent = h > -0.4 ? "Gelände geplant −0,34" : "Gelände Bestand −0,48"; tGround.w = 0;
     gTags.forEach(function (t) { t.pos.y = h + 0.04; });
     buildDims();
@@ -627,6 +730,11 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   setGround(-0.34);
   document.getElementById("t-neu").addEventListener("change", function (e) { showNew = e.target.checked; newG.visible = showNew; dimG.visible = showNew && showDims; });
   document.getElementById("t-haut").addEventListener("change", function (e) { skinG.visible = !e.target.checked; });
+  document.getElementById("t-lamellen").addEventListener("change", function (e) { showLamellen = e.target.checked; lamG.visible = showLamellen; });
+  document.getElementById("t-schrank").addEventListener("change", function (e) { showSchrank = e.target.checked; schrankG.visible = showSchrank; });
+  document.getElementById("t-kies").addEventListener("change", function (e) { showKies = e.target.checked; kiesG.visible = showKies; });
+  document.getElementById("t-weg").addEventListener("change", function (e) { showWeg = e.target.checked; wegG.visible = showWeg; kiesSG.visible = !showWeg; });
+  kiesSG.visible = !showWeg;
   document.getElementById("t-mass").addEventListener("change", function (e) { showDims = e.target.checked; dimG.visible = showNew && showDims; });
   dimG.visible = showNew && showDims;   // Höhen und Maße per Default ausgeblendet
   document.getElementById("t-rot").addEventListener("change", function (e) { redMode = e.target.checked; applyRed(); });
@@ -634,7 +742,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     document.getElementById(id).addEventListener("change", function (e) { if (e.target.checked) setGround(parseFloat(e.target.value)); });
   });
 
-  // ---------- Sonnenstand ----------
+  // ---------- Sonnenstand (Hohenems 47,36 N, 9,69 E) ----------
   var LAT = 47.363 * Math.PI / 180, LON = 9.69;
   var MONTHS = ["Jan.", "Feb.", "März", "April", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
   var MLEN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -706,7 +814,9 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     fenster: [V(-8.2, 0.6, 6.4), V(-1.9, 4.35, 2.3)],
     fuss: [V(-4.7, -0.8, 0.6), V(-3.6, 0.15, 0.05)],
     schnitt: [V(-2.0, -12.0, 1.3), V(-2.0, 4.4, 1.2)],
-    oben: [V(1.0, -10.0, 30.0), V(1.0, 4.0, 0.0)]
+    oben: [V(1.0, -10.0, 30.0), V(1.0, 4.0, 0.0)],
+    schrank: [P(4.6, 2.75, 1.6), P(0.4, 1.9, 0.75)],
+    kies: [P(-1.9, 6.3, 0.75), P(1.2, 3.6, -0.3)]
   };
   var tween = null;
   function goView(name, instant) {
@@ -779,7 +889,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     renderer.render(scene, camera);
     var w = stage.clientWidth, h = stage.clientHeight, placed = [];
     tags.forEach(function (t) {
-      var vis = (t.group === "dims" ? showDims : showDims && showNew);
+      var vis = (t.group === "dims" ? showDims : showDims && showNew && (t.group !== "lamellen" || showLamellen) && (t.group !== "schrank" || showSchrank) && (t.group !== "kies" || showKies) && (t.group !== "weg" || showWeg));
       if (vis) { tmp.copy(t.pos).project(camera); vis = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05; }
       var sx = Math.round((tmp.x + 1) / 2 * w), sy = Math.round((1 - tmp.y) / 2 * h);
       if (vis) {

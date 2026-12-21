@@ -150,10 +150,10 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
       <dt>Dach</dt><dd>915 × 400 cm, Pultdach 3 %</dd>
       <dt>OK Dach</dt><dd>+2,40 Hausseite, +2,28 vorne</dd>
       <dt>Stützen</dt><dd>7 Stück QRO 100×100×5, ohne Kopfbänder, Füße eingespannt (4 Anker M16)</dd>
-      <dt>Träger</dt><dd>Rahmen und 2 Binder HEA 140, 9 Pfetten IPE 120, Randträger QRO 100</dd>
+      <dt>Träger</dt><dd>Rahmen und 2 Binder HEA 140, 12 Pfetten HEA 100 (0,82 / 1,50 / 2,20 / 2,975), Randträger QRO 100</dd>
       <dt>UK Träger</dt><dd>+2,16 Hausseite, +2,05 vorne, lichte Höhe vorne ca. 2,22 m</dd>
-      <dt>Dachaufbau</dt><dd>Latten 50/80, Rauspund 27 mm, EPDM</dd>
-      <dt>Dachfenster</dt><dd>3 × 80 × 220 (Glas 60 × 200), fest, OK ca. +2,53 bis +2,62</dd>
+      <dt>Dachaufbau</dt><dd>Latten 50/80, e ≤ 40 cm, Rauspund 27 mm, EPDM</dd>
+      <dt>Dachfenster</dt><dd>3 × 80 × 220 (Glas 60 × 200), fest, 25 cm vor der Balkonkante, Kranz auf Holzschwelle über den Pfetten, OK ca. +2,53 bis +2,62</dd>
       <dt>Blende</dt><dd>Lärche, UK +2,06, am Ortgang waagrecht bis +2,43</dd>
       <dt>Türen EG</dt><dd>OK Ausschnitt +2,07, ca. 8,5 cm unter dem Träger</dd>
       <dt>Balkon</dt><dd>UK Balkonbalken +2,50</dd>
@@ -161,7 +161,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     </dl>
   </section>
 
-  <p class="note">Vereinfachtes Modell. Terrasse aus Vorbemessung S2 und Zeichnungen Variante Stahl vom 17.12.2026, Haus aus dem Bestandsplan. Höhe des Fensterkranzes angenommen (15 cm). Fenster und Gartenhaus sind ungefähr. Für den Bau gelten die Pläne und die Statik. Höhen in m bezogen auf ±0,00 = OK Fußboden EG.</p>
+  <p class="note">Vereinfachtes Modell. Terrasse aus Vorbemessung S4 und Zeichnungen Variante Stahl vom 21.12.2026, Haus aus dem Bestandsplan. Höhe des Fensterkranzes angenommen (15 cm). Fenster und Gartenhaus sind ungefähr. Für den Bau gelten die Pläne und die Statik. Höhen in m bezogen auf ±0,00 = OK Fußboden EG.</p>
 </aside>
 
 <script src="lib/three.min.js"></script>
@@ -339,7 +339,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   var ground = flat([[-70, -70], [70, -70], [70, 70], [-70, 70]], 0, M.grass);
   var street = flat([[-40, -5.86], [40, -8.81], [40, -15.1], [-40, -12.1]], 0, M.street);
 
-  // ---------- Neu: Terrasse Variante Stahl (Vorbemessung S2, 17.12.2026) ----------
+  // ---------- Neu: Terrasse Variante Stahl (Vorbemessung S4, 21.12.2026) ----------
   function sbox(g, x0, x1, y0, y1, z0, z1, mat) { return box(g, -y1, -y0, HB - x1, HB - x0, z0, z1, mat); }
   function prism(g, c, mat) { // 8 Ecken [x,y,z] in Statik-Koordinaten: unten a b c d, oben e f g h
     var v = c.map(function (p) { return P(p[0], p[1], p[2]); });
@@ -357,11 +357,13 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   var SLOPE = 0.03;
   var ROOF = { x0: -0.225, x1: 8.925, y0: 0.05, y1: 4.05 };
   var COLS_H = [0.15, 3.225, 5.475, 8.55], Y_H = 0.13, COLS_A = [0.15, 4.35, 8.55], Y_A = 3.60;
-  var X_END = [0.15, 8.55], X_BIN = [3.10, 5.60], Y_PF = [1.45, 2.35, 2.975], X_ORT = [-0.14, 8.84], X_LT = [-0.19, 8.89];
-  var WIN = [[0.75, 2.95], [3.25, 5.45], [5.75, 7.95]], WIN_Y = [1.50, 2.30];
+  var X_END = [0.15, 8.55], X_BIN = [3.10, 5.60], Y_PF = [0.82, 1.50, 2.20, 2.975], X_ORT = [-0.14, 8.84], X_LT = [-0.19, 8.89];
+  var WIN = [[0.75, 2.95], [3.25, 5.45], [5.75, 7.95]], WIN_Y = [1.45, 2.25];   // S3: 25 cm vor der Balkonkante, Pfetten 1,50 / 2,20 direkt unter den Kranzwänden
   var T_EPDM = 0.002, T_SCHAL = 0.027, T_LATTE = 0.080, T_AUF = T_EPDM + T_SCHAL + T_LATTE;
   var H_HEA = 0.133, B_HEA = 0.140, TW_HEA = 0.0055, TF_HEA = 0.0085;
-  var H_IPE = 0.120, B_IPE = 0.064, TW_IPE = 0.0044, TF_IPE = 0.0063;
+  var H_PF = 0.096, B_PF = 0.100, TW_PF = 0.005, TF_PF = 0.008;          // Pfetten HEA 100 (S3)
+  var COPE = 0.0255, T_SP = 0.010, H_SP = 0.070, B_SP = 0.100;          // Stirnplatte 10 mm 70 × 100, Pfette oben ausgeklinkt
+  var B_SCHW = 0.10;                                                    // Holzschwelle unter den Kranzwänden
   var B_QRO = 0.10, T_BL = 0.024, BL_UK = 2.06;
   function roofTop(y) { return 2.40 - SLOPE * (y - ROOF.y0); }
   function steelTop(y) { return roofTop(y) - T_AUF; }
@@ -403,31 +405,42 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     slopeY(newG, xc - tw / 2, xc + tw / 2, y0, y1, function (y) { return steelTop(y) - tf; }, h - 2 * tf, M.galv);
     slopeY(newG, xc - b / 2, xc + b / 2, y0, y1, function (y) { return steelTop(y) - h + tf; }, tf, M.galv);
   }
-  // IPE 120 entlang x (Pfetten, oben bündig)
-  function ipeX(x0, x1, y) {
-    var top = steelTop(y), b = B_IPE / 2;
-    sbox(newG, x0, x1, y - b, y + b, top - TF_IPE, top, M.galv);
-    sbox(newG, x0, x1, y - TW_IPE / 2, y + TW_IPE / 2, top - H_IPE + TF_IPE, top - TF_IPE, M.galv);
-    sbox(newG, x0, x1, y - b, y + b, top - H_IPE, top - H_IPE + TF_IPE, M.galv);
+  // HEA 100 entlang x (Pfetten, oben bündig) zwischen den Stegen xa/xb von Bindern und Endträgern (S3):
+  // Stirnplatte 10 mm am Steg, Obergurt ca. 26 mm ausgeklinkt (endet an der Gurtkante des HEA 140), unten frei
+  function pfX(xa, xb, y) {
+    var top = steelTop(y), b = B_PF / 2, e0 = xa + TW_HEA / 2 + T_SP, e1 = xb - TW_HEA / 2 - T_SP;
+    sbox(newG, xa + B_HEA / 2 + 0.005, xb - B_HEA / 2 - 0.005, y - b, y + b, top - TF_PF, top, M.galv);
+    sbox(newG, e0, e1, y - TW_PF / 2, y + TW_PF / 2, top - H_PF + TF_PF, top - TF_PF, M.galv);
+    sbox(newG, e0, e1, y - b, y + b, top - H_PF, top - H_PF + TF_PF, M.galv);
+    sbox(newG, e0, xa + B_HEA / 2 + 0.005, y - TW_PF / 2, y + TW_PF / 2, top - COPE, top - TF_PF, M.galv);
+    sbox(newG, xb - B_HEA / 2 - 0.005, e1, y - TW_PF / 2, y + TW_PF / 2, top - COPE, top - TF_PF, M.galv);
+    [[xa + TW_HEA / 2, e0], [e1, xb - TW_HEA / 2]].forEach(function (q) { sbox(newG, q[0], q[1], y - B_SP / 2, y + B_SP / 2, top - COPE - H_SP, top - COPE, M.galvDark); });
   }
   heaX(X_LT[0], X_LT[1], Y_H);
   heaX(X_LT[0], X_LT[1], Y_A);
   X_END.concat(X_BIN).forEach(function (x) { iY(x, Y_H + B_HEA / 2, Y_A - B_HEA / 2, H_HEA, B_HEA, TW_HEA, TF_HEA); });
   var sup = X_END.concat(X_BIN).sort(function (a, b) { return a - b; });
   Y_PF.forEach(function (y) {
-    for (var i = 0; i < sup.length - 1; i++) ipeX(sup[i] + TW_HEA / 2 + 0.01, sup[i + 1] - TW_HEA / 2 - 0.01, y);
+    for (var i = 0; i < sup.length - 1; i++) pfX(sup[i], sup[i + 1], y);
   });
   // Randträger Ortgang QRO 100×100×5 an den Kragarmen
   X_ORT.forEach(function (x) { slopeY(newG, x - B_QRO / 2, x + B_QRO / 2, Y_H + B_HEA / 2, Y_A - B_HEA / 2, steelTop, B_QRO, M.galv); });
 
-  // Latten 50/80 hochkant, e ≤ 45 cm, an den Fenstern zwischen den Pfetten 1,45 und 2,35 unterbrochen
+  // Latten 50/80 hochkant, e ≤ 40 cm (S3). An den Fenstern enden sie an der Holzschwelle (y = 1,45 / 2,25).
+  // Latten auf Bindern und Endträgern 25 mm neben der Achse, damit die Bohrschraube nicht in den Steg geht.
   function even(a, b, n) { var r = []; for (var k = 0; k <= n; k++) r.push(Math.round((a + (b - a) * k / n) * 10000) / 10000); return r; }
-  var X_LAT = [X_ORT[0]].concat(even(0.15, 3.10, 7), even(3.10, 5.60, 6), even(5.60, 8.55, 7), [X_ORT[1]])
+  var LAT_SHIFT = { "0.15": 0.025, "3.1": -0.025, "5.6": 0.025, "8.55": -0.025 };
+  var X_LAT = [X_ORT[0]].concat(even(0.15, 3.10, 8), even(3.10, 5.60, 7), even(5.60, 8.55, 8), [X_ORT[1]])
     .sort(function (a, b) { return a - b; }).filter(function (v, i, arr) { return !i || Math.abs(v - arr[i - 1]) > 1e-6; });
-  X_LAT.forEach(function (x) {
-    var cut = WIN.some(function (w) { return w[0] < x && x < w[1]; });
-    var segs = cut ? [[ROOF.y0, Y_PF[0] + B_IPE / 2], [Y_PF[1] - B_IPE / 2, ROOF.y1 - T_BL]] : [[ROOF.y0, ROOF.y1 - T_BL]];
+  X_LAT.forEach(function (x0) {
+    var cut = WIN.some(function (w) { return w[0] < x0 && x0 < w[1]; });
+    var x = x0 + (LAT_SHIFT[String(x0)] || 0);
+    var segs = cut ? [[ROOF.y0, WIN_Y[0]], [WIN_Y[1], ROOF.y1 - T_BL]] : [[ROOF.y0, ROOF.y1 - T_BL]];
     segs.forEach(function (s) { slopeY(skinG, x - 0.025, x + 0.025, s[0], s[1], latTop, T_LATTE, M.latte); });
+  });
+  // Holzschwelle 100 × 80 unter den Kranzwänden, voll auf dem Gurt der Pfetten 1,50 / 2,20
+  WIN.forEach(function (w) {
+    [[WIN_Y[0], WIN_Y[0] + B_SCHW], [WIN_Y[1] - B_SCHW, WIN_Y[1]]].forEach(function (q) { slopeY(skinG, w[0], w[1], q[0], q[1], latTop, T_LATTE, M.latte); });
   });
 
   // Rauspund 27 mm und EPDM, mit Öffnungen für die Dachfenster
@@ -448,7 +461,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   WIN.forEach(function (w) {
     var a = w[0], b = w[1], y0 = WIN_Y[0], y1 = WIN_Y[1], t = 0.10;
     function kr(xa, xb, ya, yb) {
-      prism(skinG, [[xa, ya, roofTop(ya) - T_EPDM], [xb, ya, roofTop(ya) - T_EPDM], [xb, yb, roofTop(yb) - T_EPDM], [xa, yb, roofTop(yb) - T_EPDM],
+      prism(skinG, [[xa, ya, latTop(ya)], [xb, ya, latTop(ya)], [xb, yb, latTop(yb)], [xa, yb, latTop(yb)],
         [xa, ya, kranzTop(ya)], [xb, ya, kranzTop(ya)], [xb, yb, kranzTop(yb)], [xa, yb, kranzTop(yb)]], M.epdm);
     }
     kr(a, b, y0, y0 + t); kr(a, b, y1 - t, y1); kr(a, a + t, y0 + t, y1 - t); kr(b - t, b, y0 + t, y1 - t);
@@ -520,7 +533,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   tag("Ortgang-Blende Lärche bis +2,43", P(ROOF.x1, 2.2, BL_ORT_TOP), "neu", "dimsNew");
   tag("Blende Lärche, UK +2,06", P(2.0, ROOF.y1, BL_UK), "neu", "dimsNew");
   tag("Binder HEA 140", P(3.10, 2.75, steelTop(2.75) - 0.16), "neu", "dimsNew");
-  tag("Pfette IPE 120", P(1.85, 2.975, steelTop(2.975) - 0.14), "neu", "dimsNew");
+  tag("Pfette HEA 100", P(1.85, 2.975, steelTop(2.975) - 0.14), "neu", "dimsNew");
   tag("Längsträger HEA 140, UK +2,05", P(6.6, Y_A, ltUK(Y_A) - 0.02), "neu", "dimsNew");
   tag("Stütze QRO 100×100", P(4.35, Y_A, 0.95), "neu", "dimsNew");
   tag("Fußplatte, 4 Anker M16", P(8.55, Y_A, -0.13), "neu", "dimsNew");
@@ -544,7 +557,6 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
 
   // ---------- Schalter ----------
   var showNew = true, showDims = false, redMode = false;
-  dimG.visible = false;
   function applyRed() {
     newG.traverse(function (o) {
       if (!o.isMesh) return;
@@ -565,6 +577,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   document.getElementById("t-neu").addEventListener("change", function (e) { showNew = e.target.checked; newG.visible = showNew; dimG.visible = showNew && showDims; });
   document.getElementById("t-haut").addEventListener("change", function (e) { skinG.visible = !e.target.checked; });
   document.getElementById("t-mass").addEventListener("change", function (e) { showDims = e.target.checked; dimG.visible = showNew && showDims; });
+  dimG.visible = showNew && showDims;   // Höhen und Maße per Default ausgeblendet
   document.getElementById("t-rot").addEventListener("change", function (e) { redMode = e.target.checked; applyRed(); });
   ["g-plan", "g-best"].forEach(function (id) {
     document.getElementById(id).addEventListener("change", function (e) { if (e.target.checked) setGround(parseFloat(e.target.value)); });

@@ -152,7 +152,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
       <dt>Stützen</dt><dd>7 Stück QRO 100×100×5, ohne Kopfbänder, Füße eingespannt (4 Anker M16)</dd>
       <dt>Träger</dt><dd>Rahmen und 2 Binder HEA 140, 12 Pfetten HEA 100 (0,82 / 1,50 / 2,20 / 2,975), Randträger QRO 100</dd>
       <dt>UK Träger</dt><dd>+2,16 Hausseite, +2,05 vorne, lichte Höhe vorne ca. 2,22 m</dd>
-      <dt>Dachaufbau</dt><dd>Latten 50/80, e ≤ 40 cm, Rauspund 27 mm, EPDM</dd>
+      <dt>Dachaufbau</dt><dd>Latten 50/80, e ≤ 50 cm, Rauspund 27 mm, EPDM</dd>
       <dt>Dachfenster</dt><dd>3 × 80 × 220 (Glas 60 × 200), fest, 25 cm vor der Balkonkante, Kranz auf Holzschwelle über den Pfetten, OK ca. +2,53 bis +2,62</dd>
       <dt>Blende</dt><dd>Lärche, UK +2,06, am Ortgang waagrecht bis +2,43</dd>
       <dt>Türen EG</dt><dd>OK Ausschnitt +2,07, ca. 8,5 cm unter dem Träger</dd>
@@ -161,7 +161,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     </dl>
   </section>
 
-  <p class="note">Vereinfachtes Modell. Terrasse aus Vorbemessung S4 und Zeichnungen Variante Stahl vom 21.12.2026, Haus aus dem Bestandsplan. Höhe des Fensterkranzes angenommen (15 cm). Fenster und Gartenhaus sind ungefähr. Für den Bau gelten die Pläne und die Statik. Höhen in m bezogen auf ±0,00 = OK Fußboden EG.</p>
+  <p class="note">Vereinfachtes Modell. Terrasse aus Vorbemessung S6 und Zeichnungen Variante Stahl vom 21.12.2026, Haus aus dem Bestandsplan. Höhe des Fensterkranzes angenommen (15 cm). Fenster und Gartenhaus sind ungefähr. Für den Bau gelten die Pläne und die Statik. Höhen in m bezogen auf ±0,00 = OK Fußboden EG.</p>
 </aside>
 
 <script src="lib/three.min.js"></script>
@@ -339,7 +339,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   var ground = flat([[-70, -70], [70, -70], [70, 70], [-70, 70]], 0, M.grass);
   var street = flat([[-40, -5.86], [40, -8.81], [40, -15.1], [-40, -12.1]], 0, M.street);
 
-  // ---------- Neu: Terrasse Variante Stahl (Vorbemessung S4, 21.12.2026) ----------
+  // ---------- Neu: Terrasse Variante Stahl (Vorbemessung S6, 21.12.2026) ----------
   function sbox(g, x0, x1, y0, y1, z0, z1, mat) { return box(g, -y1, -y0, HB - x1, HB - x0, z0, z1, mat); }
   function prism(g, c, mat) { // 8 Ecken [x,y,z] in Statik-Koordinaten: unten a b c d, oben e f g h
     var v = c.map(function (p) { return P(p[0], p[1], p[2]); });
@@ -426,11 +426,11 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   // Randträger Ortgang QRO 100×100×5 an den Kragarmen
   X_ORT.forEach(function (x) { slopeY(newG, x - B_QRO / 2, x + B_QRO / 2, Y_H + B_HEA / 2, Y_A - B_HEA / 2, steelTop, B_QRO, M.galv); });
 
-  // Latten 50/80 hochkant, e ≤ 40 cm (S3). An den Fenstern enden sie an der Holzschwelle (y = 1,45 / 2,25).
+  // Latten 50/80 hochkant, e ≤ 50 cm (S6, vorher 40 cm). An den Fenstern enden sie an der Holzschwelle (y = 1,45 / 2,25).
   // Latten auf Bindern und Endträgern 25 mm neben der Achse, damit die Bohrschraube nicht in den Steg geht.
   function even(a, b, n) { var r = []; for (var k = 0; k <= n; k++) r.push(Math.round((a + (b - a) * k / n) * 10000) / 10000); return r; }
   var LAT_SHIFT = { "0.15": 0.025, "3.1": -0.025, "5.6": 0.025, "8.55": -0.025 };
-  var X_LAT = [X_ORT[0]].concat(even(0.15, 3.10, 8), even(3.10, 5.60, 7), even(5.60, 8.55, 8), [X_ORT[1]])
+  var X_LAT = [X_ORT[0]].concat(even(0.15, 3.10, 6), even(3.10, 5.60, 5), even(5.60, 8.55, 6), [X_ORT[1]])
     .sort(function (a, b) { return a - b; }).filter(function (v, i, arr) { return !i || Math.abs(v - arr[i - 1]) > 1e-6; });
   X_LAT.forEach(function (x0) {
     var cut = WIN.some(function (w) { return w[0] < x0 && x0 < w[1]; });

@@ -527,17 +527,20 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     sbox(newG, xm, xm + 0.072, ROOF.y0, ROOF.y1, BL_ORT_TOP, BL_ORT_TOP + 0.01, M.metal);
   });
 
-  // Rinne vorne, Fallrohr an der Nordecke, Sickerschacht
+  // Rinne vorne, Fallrohr an der Nordecke, Dachwasser versickert im Garten (kein Sickerschacht)
   (function () {
     var gut = new T.Mesh(new T.CylinderGeometry(0.0625, 0.0625, ROOF.x1 - ROOF.x0, 14, 1, true, -Math.PI / 2, Math.PI), M.gutter);
     gut.rotation.x = Math.PI / 2;
     gut.position.copy(P((ROOF.x0 + ROOF.x1) / 2, ROOF.y1 + 0.065, BL_FRONT_TOP - 0.01)); newG.add(gut);
-    var top = BL_FRONT_TOP - 0.05, bot = -0.34;
+    var top = BL_FRONT_TOP - 0.05, bot = -0.20;
     var pipe = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, top - bot, 10), M.metal);
     pipe.position.copy(P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, (top + bot) / 2)); newG.add(pipe);
+    // Auslaufbogen schräg nach unten Richtung Platte
+    var a = P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, bot + 0.02), b = P(ROOF.x0 + 0.06, 3.94, -0.32);
+    var ell = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, a.distanceTo(b), 10), M.metal);
+    ell.position.copy(a.clone().add(b).multiplyScalar(0.5));
+    ell.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); newG.add(ell);
   })();
-  var shaftRing = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.05, 32), M.grout);
-  shaftRing.position.copy(P(-0.95, 3.05, -0.32)); newG.add(shaftRing);
 
   // Sichtschutz Lamellen Nordseite (vor der Eckstütze), Schwelle unten
   (function () {
@@ -591,7 +594,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   tag("+2,07 OK Tür", P(4.35, 0.0, 2.07), "", "dims");
   tag("+2,50 UK Balkonbalken", P(6.4, 1.2, 2.50), "", "dims");
   tag("±0,00 OK Fußboden EG", V(0, 5.35, 0.05), "", "dims");
-  var tShaft = tag("Sickerschacht", P(-0.95, 3.05, -0.30), "neu", "dimsNew");
+  var tShaft = tag("Fallrohr, Dachwasser versickert im Garten", P(-0.60, 4.30, -0.30), "neu", "dimsNew");
   var tGround = tag("Gelände geplant −0,34", V(-7.5, 3.0, -0.34), "", "dims");
   var t875 = tag("875", V(-4.55, 4.35, -0.30), "dim", "dimsNew");
   var t380 = tag("380", V(-1.9, -0.75, -0.30), "dim", "dimsNew");
@@ -617,7 +620,6 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   function setGround(h) {
     groundH = h;
     ground.position.y = h; street.position.y = h - 0.02;
-    shaftRing.position.y = h + 0.02;
     tGround.el.textContent = h > -0.4 ? "Gelände geplant −0,34" : "Gelände Bestand −0,48"; tGround.w = 0;
     gTags.forEach(function (t) { t.pos.y = h + 0.04; });
     buildDims();

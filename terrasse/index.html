@@ -208,13 +208,42 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     }
     var t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   }
+  // Verwitterte Dachdeckung: Reihen parallel zum First, Farbabweichung je Stück, Schattenkante unten, Körnung und dunkle Flecken
+  function roofTex(tones, cols, rows, stagger, joint) {
+    var cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
+    var g = cv.getContext("2d"), w = 256 / cols, h = 256 / rows, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var r = 0; r < rows; r++) for (var c = -1; c < cols; c++) {
+      var y = r * h, x = c * w + (stagger && r % 2 ? w / 2 : 0);
+      g.fillStyle = tones[Math.floor(rnd() * tones.length)]; g.fillRect(x, y, w, h);
+      var gr = g.createLinearGradient(0, y, 0, y + h);
+      gr.addColorStop(0, "rgba(255,255,255,0.04)"); gr.addColorStop(0.75, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.30)");
+      g.fillStyle = gr; g.fillRect(x, y, w, h);
+      g.fillStyle = "rgba(0,0,0," + joint + ")"; g.fillRect(x, y, 2, h);
+    }
+    for (var i = 0; i < 2600; i++) {
+      var v = rnd();
+      g.fillStyle = v < 0.5 ? "rgba(0,0,0,0.10)" : (v < 0.85 ? "rgba(255,255,255,0.06)" : "rgba(60,62,50,0.16)");
+      g.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
+    for (i = 0; i < 6; i++) {
+      var cx = rnd() * 256, cy = rnd() * 256, rr = 14 + rnd() * 26, rg = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      rg.addColorStop(0, "rgba(45,40,35,0.16)"); rg.addColorStop(1, "rgba(45,40,35,0)");
+      g.fillStyle = rg; g.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr);
+    }
+    var t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
   var DS = { side: T.DoubleSide };
   var M = {
-    // Putz lichtgrau, Holzschirm und Balkongeländer Jotun S 7000-N matt, Läden RAL 3003 rubinrot
+    // Putz lichtgrau, Holzschirm und Balkongeländer Jotun S 7000-N matt, Läden und Garagentor RAL 3003 rubinrot
     plaster: lam(0xcfd2ce), plinth: lam(0xa7a49d), cladding: lam(0x4f5050),
     claddingTex: lam(0xffffff, { map: boardTex("#4f5050", "#3a3b3b", 8) }),
-    roof: lam(0x4b4744), fascia: lam(0x6d5644), glass: lam(0x3a4955), frame: lam(0xf5f5f2),
-    shutter: lam(0x8d1d2c), gdoor: lam(0x7a6048), chimney: lam(0x9b958d), shed: lam(0xa38b6c), shedRoof: lam(0x55524e),
+    // Hausdach rote Ziegel, Stirnseiten (Ortgang, Traufe, Untersicht) wie der Holzschirm
+    roof: lam(0xffffff, { map: roofTex(["#8c4a3a", "#844536", "#91513f", "#7c4234", "#874c3d", "#7f4738"], 4, 4, false, 0.28) }),
+    ridge: lam(0x74402f), fascia: lam(0x4f5050), glass: lam(0x3a4955), frame: lam(0xf5f5f2),
+    shutter: lam(0x8d1d2c), gdoor: lam(0x7a6048), chimney: lam(0x9b958d), shed: lam(0xa38b6c), shedRoof: lam(0x5a3a32),
+    // Gartenhaus: Bitumenschindeln ziegelrot, verwittert
+    shingle: lam(0xffffff, { map: roofTex(["#7a4236", "#733d32", "#80473a", "#6e3b31", "#784539"], 3, 8, true, 0.35) }),
     shaft: lam(0x6f7377), grass: lam(0x839d60), street: lam(0x8e908f),
     // neu
     galv: lam(0xa9b1b7, DS), galvDark: lam(0x7f878d, DS), latte: lam(0xb98a58, DS), schal: lam(0xdcb784, DS),
@@ -249,7 +278,25 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   function gableRoof(g, yA, yB, ridgeY, H, k, ov, t, x0, x1) {
     function h(y) { return H - Math.abs(y - ridgeY) * k; }
     var a = yA - ov, b = yB + ov;
-    extrudeX(g, [[a, h(a)], [ridgeY, H], [b, h(b)], [b, h(b) - t], [ridgeY, H - t], [a, h(a) - t]], x0, x1, [M.fascia, M.roof]);
+    extrudeX(g, [[a, h(a)], [ridgeY, H], [b, h(b)], [b, h(b) - t], [ridgeY, H - t], [a, h(a) - t]], x0, x1, [M.fascia, M.fascia]);
+    // Ziegelfläche 2 cm über der Dachoberkante, Reihen ab Traufe; ein Muster = 4 Ziegel 0,30 m breit, 4 Reihen 0,35 m
+    slope(g, x0, x1, a, h(a) + 0.02, ridgeY, H + 0.02, M.roof, 1.2, 1.4);
+    slope(g, x0, x1, b, h(b) + 0.02, ridgeY, H + 0.02, M.roof, 1.2, 1.4);
+    // Firstziegel
+    var rg = box(g, x0, x1, ridgeY - 0.09, ridgeY + 0.09, H - 0.02, H + 0.09, M.ridge);
+    rg.castShadow = true;
+  }
+  // Dachfläche als Viereck von der Traufe (yE, hE) bis oben (yT, hT); pw, ph = Größe eines Texturmusters in m
+  function slope(g, x0, x1, yE, hE, yT, hT, mat, pw, ph) {
+    var L = Math.hypot(yT - yE, hT - hE);
+    var p = [V(x0, yE, hE), V(x1, yE, hE), V(x1, yT, hT), V(x0, yT, hT)];
+    var uv = [0, 0, (x1 - x0) / pw, 0, (x1 - x0) / pw, L / ph, 0, L / ph];
+    var n = new T.Vector3().subVectors(p[1], p[0]).cross(new T.Vector3().subVectors(p[3], p[0]));
+    var geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute([].concat.apply([], p.map(function (v) { return [v.x, v.y, v.z]; })), 3));
+    geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(n.y > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]); geo.computeVertexNormals();
+    var m = new T.Mesh(geo, mat); g.add(m); return m;
   }
   function gableWall(g, yA, yB, ridgeY, H, k, t, hBase, x0, x1) {
     function h(y) { return H - Math.abs(y - ridgeY) * k - t; }
@@ -270,7 +317,7 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   box(oldG, 8.70, 13.10, 3.70, 9.70, -0.62, 0.0, M.plinth);
   gableWall(oldG, 3.70, 9.70, 6.70, 5.45, K, 0.28, 2.55, 8.70, 13.10);
   gableRoof(oldG, 3.70, 9.70, 6.70, 5.45, K, 1.0, 0.26, 9.50, 13.60);
-  box(oldG, 10.40, 12.80, 3.66, 3.70, -0.05, 2.10, M.gdoor);
+  box(oldG, 10.40, 12.80, 3.66, 3.70, -0.05, 2.10, M.shutter); // Garagentor rot wie die Läden (RAL 3003)
   box(oldG, 8.72, 10.10, 3.66, 3.70, 0, 2.57, M.claddingTex);
   box(oldG, 9.05, 10.0, 3.64, 3.66, 0, 2.05, M.gdoor);
 
@@ -322,6 +369,8 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
   (function () {
     var y0 = 8.65, y1 = 10.86, h0 = gs + 2.25 + 0.03 + 0.2 * 0.22, h1 = gs + 1.85 + 0.03 - 0.2 * 0.22;
     extrudeX(oldG, [[y0, h0], [y1, h1], [y1, h1 - 0.07], [y0, h0 - 0.07]], 0.46, 5.28, M.shedRoof);
+    // Bitumenschindeln, Muster 3 Schindeln 1,0 m breit, 8 Reihen 1,2 m (Reihe 15 cm)
+    slope(oldG, 0.46, 5.28, y1, h1 + 0.01, y0, h0 + 0.01, M.shingle, 1.0, 1.2);
   })();
   box(oldG, 2.40, 3.40, 8.83, 8.85, gs, gs + 1.85, M.gdoor);
   // 3 Fenster an der Längsseite (Einreichplan Wandlitz 5, Seitenansicht)

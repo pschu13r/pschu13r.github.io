@@ -536,19 +536,23 @@ dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; 
     sbox(newG, xm, xm + 0.072, ROOF.y0, ROOF.y1, BL_ORT_TOP, BL_ORT_TOP + 0.01, M.metal);
   });
 
-  // Rinne vorne, Fallrohr an der Nordecke, Auslauf in den Kiesstreifen (seit 21.12.2026 kein Sickerschacht)
+  // Rinne vorne, Fallrohr an der Nordecke, Bogen oben, Auslauf in den Kiesstreifen (seit 21.12.2026 kein Sickerschacht)
   (function () {
     var gut = new T.Mesh(new T.CylinderGeometry(0.0625, 0.0625, ROOF.x1 - ROOF.x0, 14, 1, true, -Math.PI / 2, Math.PI), M.gutter);
     gut.rotation.x = Math.PI / 2;
     gut.position.copy(P((ROOF.x0 + ROOF.x1) / 2, ROOF.y1 + 0.065, BL_FRONT_TOP - 0.01)); newG.add(gut);
-    var top = BL_FRONT_TOP - 0.05, bot = -0.20;
-    var pipe = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, top - bot, 10), M.metal);
-    pipe.position.copy(P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, (top + bot) / 2)); newG.add(pipe);
-    // Auslaufbogen schräg nach unten in den Kiesstreifen (Kies OK -0,34, Streifen y 3,80 bis 4,05)
-    var a = P(ROOF.x0 + 0.06, ROOF.y1 + 0.09, bot + 0.02), b = P(ROOF.x0 + 0.06, 3.94, -0.32);
-    var ell = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, a.distanceTo(b), 10), M.metal);
-    ell.position.copy(a.clone().add(b).multiplyScalar(0.5));
-    ell.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); newG.add(ell);
+    // Fallrohr DN 80 (22.12.2026): Bogen oben unter der Blende zurück zur Platte, dann gerade nach unten in den Kiesstreifen
+    // (Kies OK -0,34, Streifen y 3,80 bis 4,05). Stutzen an der Rinne, 45°-Bogen unter der Blende (UK +2,06), Rohr senkrecht
+    function seg(a, b) {
+      var m = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, a.distanceTo(b), 10), M.metal);
+      m.position.copy(a.clone().add(b).multiplyScalar(0.5));
+      m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); newG.add(m);
+    }
+    function joint(p) { var k = new T.Mesh(new T.SphereGeometry(0.04, 10, 8), M.metal); k.position.copy(p); newG.add(k); }
+    var xp = ROOF.x0 + 0.06, yOut = ROOF.y1 + 0.09, yDown = 3.94;
+    var z1 = BL_UK - 0.08, z2 = z1 - (yOut - yDown);
+    var p0 = P(xp, yOut, BL_FRONT_TOP - 0.05), p1 = P(xp, yOut, z1), p2 = P(xp, yDown, z2), p3 = P(xp, yDown, -0.32);
+    seg(p0, p1); joint(p1); seg(p1, p2); joint(p2); seg(p2, p3);
   })();
 
   // Sichtschutz Lamellen Nordseite (vor der Eckstütze), Schwelle unten. Eigene Ebene (Schalter "Sichtschutz Lamellen", 22.12.2026)
